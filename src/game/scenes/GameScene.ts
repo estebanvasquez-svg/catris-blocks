@@ -1242,11 +1242,11 @@ export class GameScene extends Phaser.Scene {
     dim.setInteractive();
     c.add(dim);
 
-    const panel = drawHudPanel(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, 330, 340, 0x52b6ff);
+    const panel = drawHudPanel(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 10, 330, 396, 0x52b6ff);
     c.add(panel);
 
     const t1 = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 115, title, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 142, title, {
         fontFamily: 'Fredoka, sans-serif',
         fontSize: '36px',
         fontStyle: 'bold',
@@ -1256,7 +1256,7 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const t2 = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 72, subtitle, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 98, subtitle, {
         fontFamily: 'Fredoka, sans-serif',
         fontSize: '18px',
         color: '#ffffff',
@@ -1267,13 +1267,13 @@ export class GameScene extends Phaser.Scene {
     if (!this.isGameOver) {
       const resumeBtn = createGlossyButton(this, {
         x: GAME_WIDTH / 2,
-        y: GAME_HEIGHT / 2 - 10,
+        y: GAME_HEIGHT / 2 - 36,
         width: 220,
-        height: 54,
+        height: 52,
         label: 'RESUME',
         fillColor: 0x5cd65c,
         topHighlight: 0xbef7be,
-        fontSize: 23,
+        fontSize: 22,
         onClick: () => {
           sound.playClick();
           this.togglePause(false);
@@ -1284,13 +1284,13 @@ export class GameScene extends Phaser.Scene {
 
     const retryBtn = createGlossyButton(this, {
       x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT / 2 + 58,
+      y: GAME_HEIGHT / 2 + 28,
       width: 220,
-      height: 54,
+      height: 52,
       label: 'RESTART',
       fillColor: 0xffcf33,
       topHighlight: 0xfff5a8,
-      fontSize: 23,
+      fontSize: 22,
       onClick: () => {
         sound.playClick();
         this.scene.restart({ levelId: this.levelConfig.id });
@@ -1299,12 +1299,12 @@ export class GameScene extends Phaser.Scene {
 
     const levelsBtn = createGlossyButton(this, {
       x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT / 2 + 124,
+      y: GAME_HEIGHT / 2 + 92,
       width: 220,
       height: 50,
       label: 'LEVELS',
-      fillColor: 0xff6f96,
-      topHighlight: 0xffc7d7,
+      fillColor: 0x4fc3ff,
+      topHighlight: 0xb8ebff,
       fontSize: 21,
       onClick: () => {
         sound.playClick();
@@ -1312,7 +1312,22 @@ export class GameScene extends Phaser.Scene {
       },
     });
 
-    c.add([retryBtn, levelsBtn]);
+    const menuBtn = createGlossyButton(this, {
+      x: GAME_WIDTH / 2,
+      y: GAME_HEIGHT / 2 + 154,
+      width: 220,
+      height: 50,
+      label: 'MENU',
+      fillColor: 0xff6f96,
+      topHighlight: 0xffc7d7,
+      fontSize: 21,
+      onClick: () => {
+        sound.playClick();
+        this.scene.start('MenuScene');
+      },
+    });
+
+    c.add([retryBtn, levelsBtn, menuBtn]);
     this.overlayContainer = c;
   }
 }
