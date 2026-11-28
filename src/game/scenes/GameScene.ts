@@ -74,6 +74,14 @@ export class GameScene extends Phaser.Scene {
   private mascotCat!: Phaser.GameObjects.Image;
   private comboCount = 0;
 
+  // Balance Catris state
+  private currentTilt = 0;
+  private targetTilt = 0;
+  private tiltImpulse = 0;
+  private balanceMarker!: Phaser.GameObjects.Container;
+  private balanceStatusText!: Phaser.GameObjects.Text;
+  private readonly maxTiltDeg = 13;
+
   // HUD text
   private scoreText!: Phaser.GameObjects.Text;
   private linesText!: Phaser.GameObjects.Text;
@@ -138,6 +146,9 @@ export class GameScene extends Phaser.Scene {
     this.isGameOver = false;
     this.isClearing = false;
     this.comboCount = 0;
+    this.currentTilt = 0;
+    this.targetTilt = 0;
+    this.tiltImpulse = 0;
     this.overlayContainer = null;
   }
 
@@ -238,12 +249,28 @@ export class GameScene extends Phaser.Scene {
     frame.lineStyle(7, levelColor, 1);
     frame.strokeRoundedRect(this.boardX - 4, this.boardY - 4, bw + 8, bh + 8, 16);
 
-    this.boardContainer = this.add.container(0, 0);
+    const pivotX = this.boardX + bw / 2;
+    const pivotY = this.boardY + bh;
+
+    // Cute fulcrum / balance pivot underneath the board
+    const fulcrum = this.add.graphics();
+    fulcrum.fillStyle(0xffd84d, 1);
+    fulcrum.lineStyle(3, 0x162447, 1);
+    fulcrum.fillTriangle(pivotX, pivotY + 2, pivotX - 18, pivotY + 20, pivotX + 18, pivotY + 20);
+    fulcrum.strokeTriangle(pivotX, pivotY + 2, pivotX - 18, pivotY + 20, pivotX + 18, pivotY + 20);
+    fulcrum.fillStyle(0x52b6ff, 1);
+    fulcrum.fillCircle(pivotX, pivotY + 4, 6);
+    fulcrum.strokeCircle(pivotX, pivotY + 4, 6);
+
+    // Pivot-centered container so the entire board tilts smoothly around its bottom-center axis
+    this.boardContainer = this.add.container(pivotX, pivotY);
+    const boardInner = this.add.container(-pivotX, -pivotY);
     this.trailGraphics = this.add.graphics();
     this.ghostGraphics = this.add.graphics();
     this.cellsLayer = this.add.container(0, 0);
     this.activeLayer = this.add.container(0, 0);
-    this.boardContainer.add([this.trailGraphics, this.ghostGraphics, this.cellsLayer, this.activeLayer]);
+    boardInner.add([frame, this.trailGraphics, this.ghostGraphics, this.cellsLayer, this.activeLayer]);
+    this.boardContainer.add(boardInner);
   }
 
   private createSidePanels(): void {
@@ -308,6 +335,49 @@ export class GameScene extends Phaser.Scene {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+
+    // Balance Meter ("EQUILIBRIO") on right side panel
+    this.add
+      .text(rx, 636, 'EQUILIBRIO', {
+        fontFamily: 'Silkscreen, Fredoka, sans-serif',
+        fontSize: '12px',
+        color: '#bfe8ff',
+        stroke: '#101d3b',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5);
+
+    const meterBg = this.add.graphics();
+    meterBg.fillStyle(0x0b1736, 0.9);
+    meterBg.lineStyle(3, 0x52b6ff, 1);
+    meterBg.fillRoundedRect(rx - 44, 650, 88, 22, 11);
+    meterBg.strokeRoundedRect(rx - 44, 650, 88, 22, 11);
+    // Danger zones on left & right edges
+    meterBg.fillStyle(0xff5c8d, 0.35);
+    meterBg.fillRoundedRect(rx - 42, 652, 16, 18, 8);
+    meterBg.fillRoundedRect(rx + 26, 652, 16, 18, 8);
+    // Center tick
+    meterBg.lineStyle(2, 0xffffff, 0.5);
+    meterBg.lineBetween(rx, 652, rx, 670);
+
+    this.balanceMarker = this.add.container(rx, 661);
+    const markerDot = this.add.graphics();
+    markerDot.fillStyle(0x64e39b, 1);
+    markerDot.lineStyle(2.5, 0x162447, 1);
+    markerDot.fillCircle(0, 0, 9);
+    markerDot.strokeCircle(0, 0, 9);
+    this.balanceMarker.add(markerDot);
+
+    this.balanceStatusText = this.add
+      .text(rx, 686, 'Estable', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#64e39b',
+        stroke: '#101d3b',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5);
   }
 
   private setupKeyboard(): void {
@@ -383,7 +453,37 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
+    // Smooth spring-damped board tilt & cat wobble animations
+    const desiredTilt = this.targetTilt + this.tiltImpulse;
+    this.currentTilt = Phaser.Math.Linear(this.currentTilt, desiredTilt, Math.min(1, delta * 0.012));
+    this.tiltImpulse *= Math.pow(0.86, delta / 16.67);
+    if (Math.abs(this.tiltImpulse) < 0.02) this.tiltImpulse = 0;
+
+    if (this.boardContainer) {
+      this.boardContainer.setAngle(this.currentTilt);
+    }
+
+    // Nervous cat wobble when board is heavily tilted, gentle idle sway otherwise
+    const inDanger = Math.abs(this.targetTilt) >= this.maxTiltDeg * 0.7;
+    if (this.cellsLayer) {
+      this.cellsLayer.list.forEach((child, idx) => {
+        const img = child as Phaser.GameObjects.Image;
+        if (inDanger) {
+          img.setAngle(Math.sin(time * 0.02 + idx * 0.7) * 7);
+        } else {
+          img.setAngle(Math.sin(time * 0.004 + idx * 0.5) * 1.8);
+        }
+      });
+    }
+    if (this.mascotCat) {
+      if (inDanger) {
+        this.mascotCat.setAngle(this.currentTilt * 1.4 + Math.sin(time * 0.022) * 5);
+      } else {
+        this.mascotCat.setAngle(this.currentTilt * 0.6);
+      }
+    }
+
     if (this.isPaused || this.isGameOver || this.isClearing || !this.activePiece) return;
 
     this.dropAccumulator += delta;
@@ -603,6 +703,8 @@ export class GameScene extends Phaser.Scene {
   private lockPiece(): void {
     if (!this.activePiece) return;
     const { matrix, row, col, colors } = this.activePiece;
+    let colSum = 0;
+    let cellCount = 0;
     for (let r = 0; r < matrix.length; r++) {
       for (let c = 0; c < matrix[r].length; c++) {
         if (!matrix[r][c]) continue;
@@ -610,6 +712,8 @@ export class GameScene extends Phaser.Scene {
         const gc = col + c;
         if (gr >= 0 && gr < BOARD_ROWS && gc >= 0 && gc < BOARD_COLS) {
           this.grid[gr][gc] = colors[r][c] ?? this.levelConfig.targetCat;
+          colSum += gc - (BOARD_COLS - 1) / 2;
+          cellCount++;
           const sx = this.boardX + gc * this.cellSize + this.cellSize / 2;
           const sy = this.boardY + gr * this.cellSize + this.cellSize / 2;
           const puff = this.add.image(sx, sy, 'deco_sparkle').setScale(0.1125).setAlpha(0.85);
@@ -626,7 +730,127 @@ export class GameScene extends Phaser.Scene {
     }
     sound.playLock();
     this.activePiece = null;
+    const avgOffset = cellCount > 0 ? colSum / cellCount : 0;
+    this.updateBalance(avgOffset);
     this.checkAndClearLines();
+  }
+
+  private updateBalance(impactOffset = 0): void {
+    const centerCol = (BOARD_COLS - 1) / 2;
+    let torque = 0;
+    for (let r = 0; r < BOARD_ROWS; r++) {
+      for (let c = 0; c < BOARD_COLS; c++) {
+        if (this.grid[r][c] !== null) {
+          torque += c - centerCol;
+        }
+      }
+    }
+
+    const maxTorque = Math.max(11, 16 - Math.floor(this.levelConfig.id / 10));
+    const ratio = torque / maxTorque;
+    const clampedRatio = Phaser.Math.Clamp(ratio, -1, 1);
+
+    this.targetTilt = clampedRatio * this.maxTiltDeg;
+    if (impactOffset !== 0) {
+      this.tiltImpulse = Phaser.Math.Clamp(impactOffset * 1.4, -3.5, 3.5);
+    }
+
+    // Update balance meter UI
+    const rx = 390;
+    const markerX = rx + clampedRatio * 34;
+    this.tweens.add({
+      targets: this.balanceMarker,
+      x: markerX,
+      duration: 180,
+      ease: 'Back.easeOut',
+    });
+
+    const absRatio = Math.abs(ratio);
+    const dot = this.balanceMarker.list[0] as Phaser.GameObjects.Graphics | undefined;
+    if (dot) {
+      dot.clear();
+      const dotColor = absRatio >= 0.72 ? 0xff5c8d : absRatio >= 0.4 ? 0xffd84d : 0x64e39b;
+      dot.fillStyle(dotColor, 1);
+      dot.lineStyle(2.5, 0x162447, 1);
+      dot.fillCircle(0, 0, 9);
+      dot.strokeCircle(0, 0, 9);
+    }
+
+    if (absRatio >= 0.72) {
+      this.balanceStatusText.setText('¡Peligro!').setColor('#ff7aa8');
+    } else if (absRatio >= 0.4) {
+      this.balanceStatusText.setText('Se inclina').setColor('#ffd84d');
+    } else {
+      this.balanceStatusText.setText('Estable').setColor('#64e39b');
+    }
+
+    // If torque exceeds maxTorque, top-most cats on the heavy side tumble off!
+    if (Math.abs(torque) > maxTorque) {
+      this.handleOverTilt(torque > 0 ? 1 : -1);
+    }
+  }
+
+  private handleOverTilt(dir: -1 | 1): void {
+    this.cameras.main.shake(220, 0.01);
+    this.tiltImpulse = dir * 5;
+
+    // Drop up to 2 top-most cats from the heavy outer columns
+    const colsToCheck = dir > 0 ? [BOARD_COLS - 1, BOARD_COLS - 2] : [0, 1];
+    let dropped = 0;
+
+    for (const c of colsToCheck) {
+      for (let r = 0; r < BOARD_ROWS; r++) {
+        const cat = this.grid[r][c];
+        if (!cat) continue;
+        this.grid[r][c] = null;
+        dropped++;
+
+        const startX = this.boardX + c * this.cellSize + this.cellSize / 2;
+        const startY = this.boardY + r * this.cellSize + this.cellSize / 2;
+        const fallingCat = this.add
+          .image(startX, startY, `cat_${cat}`)
+          .setDisplaySize(this.cellSize + 3, this.cellSize + 3)
+          .setDepth(40);
+
+        this.tweens.add({
+          targets: fallingCat,
+          x: startX + dir * (90 + dropped * 25),
+          y: startY + 240,
+          angle: dir * 360,
+          alpha: 0,
+          duration: 620,
+          ease: 'Cubic.easeIn',
+          onComplete: () => fallingCat.destroy(),
+        });
+
+        if (dropped >= 2) break;
+      }
+      if (dropped >= 2) break;
+    }
+
+    if (dropped > 0) {
+      this.score = Math.max(0, this.score - 100);
+      const warnX = dir > 0 ? this.boardX + BOARD_COLS * this.cellSize - 30 : this.boardX + 30;
+      const warnTxt = this.add
+        .text(warnX, this.boardY + 120, '¡miau!', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '22px',
+          fontStyle: 'bold',
+          color: '#ff7aa8',
+          stroke: '#162447',
+          strokeThickness: 5,
+        })
+        .setOrigin(0.5)
+        .setDepth(45);
+      this.tweens.add({
+        targets: warnTxt,
+        y: warnTxt.y - 44,
+        alpha: 0,
+        duration: 700,
+        onComplete: () => warnTxt.destroy(),
+      });
+      this.updateBalance(0);
+    }
   }
 
   private checkAndClearLines(): void {
@@ -725,6 +949,7 @@ export class GameScene extends Phaser.Scene {
       }
 
       this.grid = remaining;
+      this.updateBalance();
       this.renderAll(dropDistances);
 
       const maxDrop = Math.max(0, ...dropRowsPerSurvivingRow);
