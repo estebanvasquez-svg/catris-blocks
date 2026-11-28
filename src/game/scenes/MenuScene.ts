@@ -131,6 +131,22 @@ export class MenuScene extends Phaser.Scene {
     });
     this.addCornerBadgeIcon(GAME_WIDTH / 2 + 28, 607, 'star');
 
+    // Quick launch button for Core / Orbit Tetris
+    createGlossyButton(this, {
+      x: GAME_WIDTH / 2,
+      y: 704,
+      width: 235,
+      height: 52,
+      label: 'MODO NÚCLEO',
+      fillColor: 0x00b4d8,
+      topHighlight: 0x90e0ef,
+      fontSize: 21,
+      onClick: () => {
+        sound.playClick();
+        this.scene.start('CoreTetrisScene');
+      },
+    });
+
     // Peeking orange cat (bottom-left) & blue cat (bottom-right)
     const orangeCat = this.add
       .image(72, GAME_HEIGHT - 42, 'cat_orange_sticker')
