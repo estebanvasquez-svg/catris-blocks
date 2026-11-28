@@ -131,19 +131,34 @@ export class MenuScene extends Phaser.Scene {
     });
     this.addCornerBadgeIcon(GAME_WIDTH / 2 + 28, 607, 'star');
 
-    // Quick launch button for Core / Orbit Tetris
+    // Quick launch buttons for Core & 90° Rotating Tetris modes
     createGlossyButton(this, {
-      x: GAME_WIDTH / 2,
+      x: GAME_WIDTH / 2 - 86,
       y: 704,
-      width: 235,
+      width: 154,
       height: 52,
-      label: 'MODO NÚCLEO',
+      label: 'NÚCLEO',
       fillColor: 0x00b4d8,
       topHighlight: 0x90e0ef,
-      fontSize: 21,
+      fontSize: 20,
       onClick: () => {
         sound.playClick();
         this.scene.start('CoreTetrisScene');
+      },
+    });
+
+    createGlossyButton(this, {
+      x: GAME_WIDTH / 2 + 86,
+      y: 704,
+      width: 154,
+      height: 52,
+      label: 'GIRO 90°',
+      fillColor: 0xff9b35,
+      topHighlight: 0xffd29e,
+      fontSize: 20,
+      onClick: () => {
+        sound.playClick();
+        this.scene.start('RotatingBoardScene');
       },
     });
 
