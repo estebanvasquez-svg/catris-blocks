@@ -553,44 +553,6 @@ class SoundManager {
     lfo.stop(stopTime);
   }
 
-  private playGameLeadNote(freq: number, startTime: number, duration: number, volume = 0.08): void {
-    if (!this.ctx || !this.musicGain) return;
-    const oscSq = this.ctx.createOscillator();
-    const oscTri = this.ctx.createOscillator();
-    const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
-
-    oscSq.type = 'square';
-    oscSq.frequency.setValueAtTime(freq, startTime);
-    oscTri.type = 'triangle';
-    oscTri.frequency.setValueAtTime(freq, startTime);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2600, startTime);
-
-    const sqMix = this.ctx.createGain();
-    sqMix.gain.setValueAtTime(0.35, startTime);
-    const triMix = this.ctx.createGain();
-    triMix.gain.setValueAtTime(0.75, startTime);
-
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 0.012);
-    gain.gain.exponentialRampToValueAtTime(volume * 0.55, startTime + Math.max(0.03, duration * 0.5));
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-    oscSq.connect(sqMix);
-    oscTri.connect(triMix);
-    sqMix.connect(filter);
-    triMix.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.musicGain);
-
-    oscSq.start(startTime);
-    oscTri.start(startTime);
-    oscSq.stop(startTime + duration + 0.02);
-    oscTri.stop(startTime + duration + 0.02);
-  }
-
   private playGameBassNote(freq: number, startTime: number, duration: number, volume = 0.14): void {
     if (!this.ctx || !this.musicGain) return;
     const osc = this.ctx.createOscillator();
@@ -762,22 +724,21 @@ class SoundManager {
     this.playGameBassNote(data.bass2, barStart + beatSec, beatSec * 0.44, 0.15);
     this.playGameBassNote(data.bass2 * 2, barStart + beatSec * 1.5, beatSec * 0.36, 0.1);
 
-    // Sparkly 8th-note chord arpeggio (classic puzzle-game texture)
+    // Gentle warm 8th-note chord arpeggio (no high whistle octave)
     const arpNotes = [data.chord[0], data.chord[1], data.chord[2], data.chord[3] ?? data.chord[1]];
     arpNotes.forEach((f, idx) => {
-      this.playGameArpNote(f * 2, barStart + idx * beatSec * 0.5, beatSec * 0.38, 0.032);
+      this.playGameArpNote(f, barStart + idx * beatSec * 0.5, beatSec * 0.38, 0.022);
     });
 
     // Crisp staccato Piano Chords on off-beats for bouncy groove
     this.playPianoChord(data.chord, barStart, beatSec * 0.45, 0.065);
     this.playPianoChord(data.altChord, barStart + beatSec, beatSec * 0.4, 0.055);
 
-    // Bouncy Kawaii Game Synth Lead + Piano doubling on melody
+    // Warm Piano melody (removed high-pitched *2 square/triangle whistle lead)
     for (const note of data.melody) {
       const noteDur = Math.max(0.14, note.dur * 0.72) * beatSec;
       const t = barStart + note.beat * beatSec;
-      this.playGameLeadNote(note.freq * 2, t, noteDur, (note.vol ?? 0.085) * 0.95);
-      this.playPianoNote(note.freq, t, noteDur * 1.1, (note.vol ?? 0.085) * 0.95);
+      this.playPianoNote(note.freq, t, noteDur * 1.15, (note.vol ?? 0.085) * 1.25);
     }
 
     // Crisp Arcade Drum Groove (2/4 upbeat pulse)
