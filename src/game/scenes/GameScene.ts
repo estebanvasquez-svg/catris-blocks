@@ -619,7 +619,7 @@ export class GameScene extends Phaser.Scene {
       dropped++;
     }
     this.score += dropped * 2;
-    this.lockPiece();
+    this.lockPiece(true);
   }
 
   private stepDown(): void {
@@ -700,7 +700,7 @@ export class GameScene extends Phaser.Scene {
     this.renderAll();
   }
 
-  private lockPiece(): void {
+  private lockPiece(fromHardDrop = false): void {
     if (!this.activePiece) return;
     const { matrix, row, col, colors } = this.activePiece;
     let colSum = 0;
@@ -732,6 +732,32 @@ export class GameScene extends Phaser.Scene {
     this.activePiece = null;
     const avgOffset = cellCount > 0 ? colSum / cellCount : 0;
     this.updateBalance(avgOffset);
+
+    if (fromHardDrop) {
+      this.renderAll();
+      this.isClearing = true;
+      const basePivotY = this.boardY + BOARD_ROWS * this.cellSize;
+      this.cameras.main.shake(500, 0.011);
+      this.tweens.add({
+        targets: this.boardContainer,
+        y: basePivotY + 6,
+        duration: 50,
+        yoyo: true,
+        repeat: 4,
+        ease: 'Sine.easeInOut',
+        onComplete: () => {
+          this.boardContainer.setY(basePivotY);
+        },
+      });
+      this.time.delayedCall(500, () => {
+        this.isClearing = false;
+        if (!this.isGameOver) {
+          this.checkAndClearLines();
+        }
+      });
+      return;
+    }
+
     this.checkAndClearLines();
   }
 
