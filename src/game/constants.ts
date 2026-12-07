@@ -63,7 +63,38 @@ export type CatColor =
   | 'galaxia'
   | 'menta_chocolate'
   | 'cereza'
-  | 'amarillo_neon';
+  | 'amarillo_neon'
+  // 60-89: 30 Original Costumed & Expressive Cats
+  | 'pirata'
+  | 'mago'
+  | 'astronauta'
+  | 'ninja'
+  | 'chef'
+  | 'rey'
+  | 'caballero'
+  | 'vampiro'
+  | 'momia'
+  | 'robot'
+  | 'rockstar'
+  | 'payaso'
+  | 'vaquero'
+  | 'sirena'
+  | 'unicornio'
+  | 'samurai'
+  | 'detective'
+  | 'medico'
+  | 'bombero'
+  | 'piloto'
+  | 'hada'
+  | 'brujita'
+  | 'diablillo'
+  | 'angel'
+  | 'zombie'
+  | 'cyberpunk'
+  | 'princesa_pop'
+  | 'vikingo'
+  | 'sushi_chef'
+  | 'dragon';
 
 export interface CatSpecies {
   id: CatColor;
@@ -139,6 +170,38 @@ export const CAT_CATALOG: CatSpecies[] = [
   { id: 'menta_chocolate', name: 'Menta Chocolate', hex: 0x93ebb4, index: 57, isBasic: false },
   { id: 'cereza', name: 'Cereza', hex: 0xe11a51, index: 58, isBasic: false },
   { id: 'amarillo_neon', name: 'Amarillo Neón', hex: 0xeafd24, index: 59, isBasic: false },
+  // 60-74: Costumed & Expressive Cats (Set 1)
+  { id: 'pirata', name: 'Pirata', hex: 0xfbbc7d, index: 60, isBasic: false },
+  { id: 'mago', name: 'Mago', hex: 0x4b7bec, index: 61, isBasic: false },
+  { id: 'astronauta', name: 'Astronauta', hex: 0xf9b981, index: 62, isBasic: false },
+  { id: 'ninja', name: 'Ninja', hex: 0xe96c63, index: 63, isBasic: false },
+  { id: 'chef', name: 'Chef', hex: 0xfcbf82, index: 64, isBasic: false },
+  { id: 'rey', name: 'Rey', hex: 0x9b59b6, index: 65, isBasic: false },
+  { id: 'caballero', name: 'Caballero', hex: 0xb0bec5, index: 66, isBasic: false },
+  { id: 'vampiro', name: 'Vampiro', hex: 0xc0392b, index: 67, isBasic: false },
+  { id: 'momia', name: 'Momia', hex: 0xcebc99, index: 68, isBasic: false },
+  { id: 'robot', name: 'Robot', hex: 0x54d5cd, index: 69, isBasic: false },
+  { id: 'rockstar', name: 'Rockstar', hex: 0xff3fbf, index: 70, isBasic: false },
+  { id: 'payaso', name: 'Payaso', hex: 0xff6b35, index: 71, isBasic: false },
+  { id: 'vaquero', name: 'Vaquero', hex: 0xda8452, index: 72, isBasic: false },
+  { id: 'sirena', name: 'Sirena', hex: 0x4de0d0, index: 73, isBasic: false },
+  { id: 'unicornio', name: 'Unicornio', hex: 0xe4b5c4, index: 74, isBasic: false },
+  // 75-89: Costumed & Expressive Cats (Set 2)
+  { id: 'samurai', name: 'Samurái', hex: 0xf0a248, index: 75, isBasic: false },
+  { id: 'detective', name: 'Detective', hex: 0xc29a75, index: 76, isBasic: false },
+  { id: 'medico', name: 'Médico', hex: 0xf1a2ac, index: 77, isBasic: false },
+  { id: 'bombero', name: 'Bombero', hex: 0xef9b2d, index: 78, isBasic: false },
+  { id: 'piloto', name: 'Piloto', hex: 0xe8a555, index: 79, isBasic: false },
+  { id: 'hada', name: 'Hada', hex: 0xd9c2ef, index: 80, isBasic: false },
+  { id: 'brujita', name: 'Brujita', hex: 0x794399, index: 81, isBasic: false },
+  { id: 'diablillo', name: 'Diablillo', hex: 0xcb3545, index: 82, isBasic: false },
+  { id: 'angel', name: 'Ángel', hex: 0x90e0ef, index: 83, isBasic: false },
+  { id: 'zombie', name: 'Zombie', hex: 0xaddcbd, index: 84, isBasic: false },
+  { id: 'cyberpunk', name: 'Cyberpunk', hex: 0x00d2ff, index: 85, isBasic: false },
+  { id: 'princesa_pop', name: 'Princesa Pop', hex: 0xfd83be, index: 86, isBasic: false },
+  { id: 'vikingo', name: 'Vikingo', hex: 0xe7b77e, index: 87, isBasic: false },
+  { id: 'sushi_chef', name: 'Sushi Chef', hex: 0xf8a354, index: 88, isBasic: false },
+  { id: 'dragon', name: 'Dragón', hex: 0xf16333, index: 89, isBasic: false },
 ];
 
 export const CAT_IDS: CatColor[] = CAT_CATALOG.map((c) => c.id);

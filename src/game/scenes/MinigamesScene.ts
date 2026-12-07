@@ -35,7 +35,7 @@ export class MinigamesScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(GAME_WIDTH / 2, 108, `Gatos disponibles: ${getPlayerPoolCats().length}/59  •  🐾 ${save.pawsCurrency}`, {
+      .text(GAME_WIDTH / 2, 108, `Gatos disponibles: ${getPlayerPoolCats().length}/${CAT_IDS.length}  •  🐾 ${save.pawsCurrency}`, {
         fontFamily: 'Fredoka, sans-serif',
         fontSize: '16px',
         fontStyle: 'bold',
