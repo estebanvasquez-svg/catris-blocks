@@ -28,13 +28,13 @@ export class OptionsScene extends Phaser.Scene {
       { key: 'sfx', label: 'Sound Effects (Meow!)' },
       { key: 'haptics', label: 'Vibration / Haptics' },
       { key: 'ghostPiece', label: 'Ghost Piece Guide' },
-      { key: 'showTouchControls', label: 'On-Screen Buttons' },
+      { key: 'devMode', label: 'Modo Desarrollador' },
     ];
 
     const save = loadSave();
 
     rows.forEach((row, idx) => {
-      const cy = 175 + idx * 96;
+      const cy = 175 + idx * 92;
       drawHudPanel(this, GAME_WIDTH / 2, cy, 386, 74, 0x4ca9ff);
 
       this.add

@@ -4,6 +4,7 @@ export interface GameOptions {
   haptics: boolean;
   ghostPiece: boolean;
   showTouchControls: boolean;
+  devMode: boolean;
 }
 
 export interface SaveData {
@@ -35,6 +36,7 @@ const DEFAULT_SAVE: SaveData = {
     haptics: true,
     ghostPiece: true,
     showTouchControls: true,
+    devMode: true,
   },
 };
 

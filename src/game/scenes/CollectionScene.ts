@@ -154,8 +154,8 @@ export class CollectionScene extends Phaser.Scene {
       const cy = panelY + row * cellH + cellH / 2;
 
       const count = save.collectedCats[cat.id] ?? 0;
-      const isUnlocked = count > 0 || (save.levelStars[cat.index] ?? 0) > 0 || cat.index <= save.unlockedLevel;
-      const isCollected = count > 0 || (save.levelStars[cat.index] ?? 0) > 0;
+      const isUnlocked = save.options.devMode || count > 0 || (save.levelStars[cat.index] ?? 0) > 0 || cat.index <= save.unlockedLevel;
+      const isCollected = save.options.devMode || count > 0 || (save.levelStars[cat.index] ?? 0) > 0;
 
       // Card background
       const card = this.add.graphics();

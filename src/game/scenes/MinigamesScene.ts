@@ -6,6 +6,7 @@ import { loadSave } from '../storage';
 
 export function getPlayerPoolCats(): CatColor[] {
   const save = loadSave();
+  if (save.options.devMode) return [...CAT_IDS];
   const collected = Object.keys(save.collectedCats).filter(
     (k): k is CatColor => (save.collectedCats[k] ?? 0) > 0 && CAT_IDS.includes(k as CatColor)
   );

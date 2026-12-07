@@ -183,7 +183,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const cx = panelX + col * cellW + cellW / 2;
       const cy = panelY + row * cellH + cellH / 2 - 4;
 
-      const isUnlocked = lvl.id <= save.unlockedLevel;
+      const isUnlocked = save.options.devMode || lvl.id <= save.unlockedLevel;
       const stars = save.levelStars[lvl.id] ?? 0;
       const isCleared = stars > 0;
       const isNuevo = lvl.id === save.newlyUnlockedLevel && !isCleared;
