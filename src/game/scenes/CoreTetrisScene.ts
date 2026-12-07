@@ -650,7 +650,7 @@ export class CoreTetrisScene extends Phaser.Scene {
           glow.fillStyle(0xffd84d, 0.28);
           glow.fillCircle(cx, cy, this.cellSize * 0.56);
           const coreCat = this.add
-            .image(cx, cy, 'cat_oro_sticker')
+            .image(cx, cy, 'cat_galaxia_sticker')
             .setDisplaySize(this.cellSize + 4, this.cellSize + 4);
           this.cellsLayer.add([glow, coreCat]);
         } else {
