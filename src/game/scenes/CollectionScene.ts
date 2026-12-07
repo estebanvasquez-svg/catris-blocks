@@ -53,9 +53,9 @@ export class CollectionScene extends Phaser.Scene {
     const panelY = 114;
 
     const panel = this.add.graphics();
-    panel.fillStyle(0x1f4b8f, 0.92);
+    panel.fillStyle(0xfff4fb, 0.82);
     panel.fillRoundedRect(panelX, panelY, panelW, panelH, 26);
-    panel.lineStyle(5, 0x6ac5ff, 1);
+    panel.lineStyle(5, 0xff9ec7, 1);
     panel.strokeRoundedRect(panelX, panelY, panelW, panelH, 26);
 
     this.gridContainer = this.add.container(0, 0);
@@ -159,8 +159,8 @@ export class CollectionScene extends Phaser.Scene {
 
       // Card background
       const card = this.add.graphics();
-      card.fillStyle(isCollected ? 0x16366d : 0x11244a, 0.9);
-      card.lineStyle(2.5, isCollected ? CAT_HEX[cat.id] : 0x3b588f, 1);
+      card.fillStyle(isCollected ? 0x624485 : 0x4c3668, 0.88);
+      card.lineStyle(2.5, isCollected ? CAT_HEX[cat.id] : 0xb596d6, 1);
       card.fillRoundedRect(cx - 56, cy - 50, 112, 100, 14);
       card.strokeRoundedRect(cx - 56, cy - 50, 112, 100, 14);
       this.gridContainer.add(card);

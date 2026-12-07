@@ -57,7 +57,7 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: 'game-container',
   width: GAME_WIDTH * HD_SCALE,
   height: GAME_HEIGHT * HD_SCALE,
-  backgroundColor: '#122652',
+  backgroundColor: '#f7e6f7',
   audio: {
     noAudio: true,
   },

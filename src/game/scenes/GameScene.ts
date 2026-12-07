@@ -18,7 +18,6 @@ import {
   createGlossyButton,
   drawGridBackground,
   drawHudPanel,
-  getActiveTheme,
 } from '../kawaiiArtwork';
 import { sound } from '../audio';
 import { loadSave, writeSave } from '../storage';
@@ -224,26 +223,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createBoardFrame(): void {
-    const theme = getActiveTheme();
     const levelColor = CAT_HEX[this.levelConfig.targetCat];
     const bw = BOARD_COLS * this.cellSize;
     const bh = BOARD_ROWS * this.cellSize;
 
     const frame = this.add.graphics();
-    // Dark board interior
-    frame.fillStyle(0x0b1736, 0.92);
+    // Soft pastel-plum board interior (no blue grid squares)
+    frame.fillStyle(0x4b3568, 0.85);
     frame.fillRoundedRect(this.boardX - 4, this.boardY - 4, bw + 8, bh + 8, 16);
-
-    // Subtle internal grid (matching partida.jpg)
-    frame.lineStyle(1, theme.gridColor, 0.55);
-    for (let c = 1; c < BOARD_COLS; c++) {
-      const gx = this.boardX + c * this.cellSize;
-      frame.lineBetween(gx, this.boardY, gx, this.boardY + bh);
-    }
-    for (let r = 1; r < BOARD_ROWS; r++) {
-      const gy = this.boardY + r * this.cellSize;
-      frame.lineBetween(this.boardX, gy, this.boardX + bw, gy);
-    }
 
     // Thick rounded border matching the level's target cat color
     frame.lineStyle(7, levelColor, 1);
@@ -348,8 +335,8 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const meterBg = this.add.graphics();
-    meterBg.fillStyle(0x0b1736, 0.9);
-    meterBg.lineStyle(3, 0x52b6ff, 1);
+    meterBg.fillStyle(0x4b3568, 0.86);
+    meterBg.lineStyle(3, 0xff94c2, 1);
     meterBg.fillRoundedRect(rx - 44, 650, 88, 22, 11);
     meterBg.strokeRoundedRect(rx - 44, 650, 88, 22, 11);
     // Danger zones on left & right edges

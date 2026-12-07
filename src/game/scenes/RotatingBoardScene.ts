@@ -151,16 +151,8 @@ export class RotatingBoardScene extends Phaser.Scene {
 
     this.boardContainer = this.add.container(this.boardCenterX, this.boardCenterY);
     const frame = this.add.graphics();
-    frame.fillStyle(0x0b1736, 0.92);
+    frame.fillStyle(0x4b3568, 0.85);
     frame.fillRoundedRect(-half - 6, -half - 6, bw + 12, bw + 12, 18);
-
-    // Subtle grid lines inside rotating board
-    frame.lineStyle(1, 0x1e3c78, 0.55);
-    for (let i = 1; i < GRID_SIZE; i++) {
-      const p = -half + i * this.cellSize;
-      frame.lineBetween(p, -half, p, half);
-      frame.lineBetween(-half, p, half, p);
-    }
 
     frame.lineStyle(6, 0xff9b35, 1);
     frame.strokeRoundedRect(-half - 6, -half - 6, bw + 12, bw + 12, 18);

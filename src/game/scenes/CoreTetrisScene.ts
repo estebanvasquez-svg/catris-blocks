@@ -152,9 +152,9 @@ export class CoreTetrisScene extends Phaser.Scene {
 
     // Static outer frame & concentric ring guides
     const bg = this.add.graphics();
-    bg.fillStyle(0x0b1736, 0.92);
+    bg.fillStyle(0x4b3568, 0.85);
     bg.fillRoundedRect(this.boardCenterX - half - 6, this.boardCenterY - half - 6, bw + 12, bw + 12, 18);
-    bg.lineStyle(6, 0x00d2ff, 1);
+    bg.lineStyle(6, 0xff8bb7, 1);
     bg.strokeRoundedRect(this.boardCenterX - half - 6, this.boardCenterY - half - 6, bw + 12, bw + 12, 18);
 
     // Subtle concentric ring borders to help players visualize the 4 rings

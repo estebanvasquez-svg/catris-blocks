@@ -87,7 +87,7 @@ export class MiauHeroScene extends Phaser.Scene {
     const lanesG = this.add.graphics();
     this.laneX.forEach((lx, i) => {
       const catColor = CAT_HEX[this.bandCats[i]];
-      lanesG.fillStyle(0x0c1b3e, 0.55);
+      lanesG.fillStyle(0x523970, 0.45);
       lanesG.fillRoundedRect(lx - 40, 105, 80, 620, 18);
       lanesG.lineStyle(3, catColor, 0.75);
       lanesG.strokeRoundedRect(lx - 40, 105, 80, 620, 18);

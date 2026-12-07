@@ -270,6 +270,8 @@ export interface ShopTheme {
   id: string;
   name: string;
   cost: number;
+  bgTop: number;
+  bgBottom: number;
   bgColor: number;
   gridColor: number;
   frameColor: number;
@@ -278,26 +280,32 @@ export interface ShopTheme {
 export const SHOP_THEMES: ShopTheme[] = [
   {
     id: 'navy',
-    name: 'Classic Night',
+    name: 'Algodón Pastel',
     cost: 0,
-    bgColor: 0x132856,
-    gridColor: 0x1e3c78,
-    frameColor: 0x52b6ff,
-  },
-  {
-    id: 'berry',
-    name: 'Berry Milk',
-    cost: 4,
-    bgColor: 0x3b1c4a,
-    gridColor: 0x542b68,
+    bgTop: 0xffdfef,
+    bgBottom: 0xdff2ff,
+    bgColor: 0xf7e6f7,
+    gridColor: 0xebd6f2,
     frameColor: 0xff8bb7,
   },
   {
+    id: 'berry',
+    name: 'Durazno & Lila',
+    cost: 4,
+    bgTop: 0xffe6d6,
+    bgBottom: 0xeedfff,
+    bgColor: 0xfbe5ef,
+    gridColor: 0xf2d0e4,
+    frameColor: 0xb983ff,
+  },
+  {
     id: 'mint',
-    name: 'Matcha Dream',
+    name: 'Menta & Crema',
     cost: 8,
-    bgColor: 0x123a3d,
-    gridColor: 0x1c5458,
-    frameColor: 0x62e5b8,
+    bgTop: 0xd9faec,
+    bgBottom: 0xfff5d8,
+    bgColor: 0xe4fbf0,
+    gridColor: 0xc9ece0,
+    frameColor: 0x56d896,
   },
 ];

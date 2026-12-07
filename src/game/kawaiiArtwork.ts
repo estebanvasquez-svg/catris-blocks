@@ -14,19 +14,23 @@ export function drawGridBackground(
   const theme = getActiveTheme();
   const container = scene.add.container(0, 0);
 
+  // Smooth pastel gradient background (no square grid lines)
   const bg = scene.add.graphics();
-  bg.fillStyle(theme.bgColor, 1);
+  bg.fillGradientStyle(theme.bgTop, theme.bgTop, theme.bgBottom, theme.bgBottom, 1);
   bg.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-  // Subtle square grid matching idea/pantallas.jpg & idea/partida.jpg
-  bg.lineStyle(1, theme.gridColor, 0.7);
-  const step = 32;
-  for (let x = 0; x <= GAME_WIDTH; x += step) {
-    bg.lineBetween(x, 0, x, GAME_HEIGHT);
-  }
-  for (let y = 0; y <= GAME_HEIGHT; y += step) {
-    bg.lineBetween(0, y, GAME_WIDTH, y);
-  }
+  // Soft dreamy pastel blobs & fluffy clouds for kawaii depth
+  bg.fillStyle(0xffffff, 0.42);
+  bg.fillCircle(65, 110, 85);
+  bg.fillCircle(395, 195, 95);
+  bg.fillCircle(80, 620, 105);
+  bg.fillCircle(390, 700, 90);
+
+  bg.fillStyle(theme.frameColor, 0.12);
+  bg.fillCircle(375, 80, 75);
+  bg.fillCircle(55, 380, 80);
+  bg.fillCircle(235, 760, 110);
+
   container.add(bg);
 
   if (withDecorations) {
@@ -244,10 +248,10 @@ export function drawHudPanel(
   y: number,
   w: number,
   h: number,
-  borderColor = 0x3b7be0
+  borderColor = 0xff94c2
 ): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
-  g.fillStyle(0x0d1c40, 0.86);
+  g.fillStyle(0x563c75, 0.86);
   g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 14);
   g.lineStyle(3, borderColor, 0.95);
   g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 14);

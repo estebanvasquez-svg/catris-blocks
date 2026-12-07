@@ -208,7 +208,7 @@ export class MenuScene extends Phaser.Scene {
     // Soft dreamy clouds drifting behind the logo/PLAY gap
     const drawCloud = (cx: number, cy: number, flip = 1) => {
       const g = this.add.graphics();
-      g.fillStyle(0xb9d6ff, 0.14);
+      g.fillStyle(0xffffff, 0.68);
       g.fillEllipse(cx, cy + 8, 128, 36);
       g.fillCircle(cx - 28 * flip, cy - 2, 26);
       g.fillCircle(cx + 4 * flip, cy - 10, 32);
@@ -239,7 +239,7 @@ export class MenuScene extends Phaser.Scene {
     // Paw constellations on left and right
     const drawConstellation = (pts: Array<{ x: number; y: number }>) => {
       const lineG = this.add.graphics();
-      lineG.lineStyle(1.6, 0x9ec4ff, 0.24);
+      lineG.lineStyle(1.8, 0xc77db5, 0.36);
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i];
         const b = pts[i + 1];
@@ -256,8 +256,8 @@ export class MenuScene extends Phaser.Scene {
         this.add
           .image(p.x, p.y, 'deco_paw')
           .setScale(idx % 2 === 0 ? 0.14 : 0.11)
-          .setAlpha(0.28)
-          .setTint(0xb5d6ff)
+          .setAlpha(0.38)
+          .setTint(0xd87fb8)
           .setAngle(idx * 14 - 18);
       });
     };

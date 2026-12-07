@@ -49,17 +49,10 @@ export class LevelSelectScene extends Phaser.Scene {
     const panelY = 104;
 
     const panel = this.add.graphics();
-    panel.fillStyle(0x1f4b8f, 0.92);
+    panel.fillStyle(0xfff4fb, 0.82);
     panel.fillRoundedRect(panelX, panelY, panelW, panelH, 28);
-    panel.lineStyle(5, 0x6ac5ff, 1);
+    panel.lineStyle(5, 0xff9ec7, 1);
     panel.strokeRoundedRect(panelX, panelY, panelW, panelH, 28);
-
-    // Subtle 3x3 grid divider lines
-    panel.lineStyle(2, 0x4b87d6, 0.45);
-    panel.lineBetween(panelX + panelW / 3, panelY + 14, panelX + panelW / 3, panelY + panelH - 14);
-    panel.lineBetween(panelX + (panelW * 2) / 3, panelY + 14, panelX + (panelW * 2) / 3, panelY + panelH - 14);
-    panel.lineBetween(panelX + 14, panelY + panelH / 3, panelX + panelW - 14, panelY + panelH / 3);
-    panel.lineBetween(panelX + 14, panelY + (panelH * 2) / 3, panelX + panelW - 14, panelY + (panelH * 2) / 3);
 
     this.gridContainer = this.add.container(0, 0);
     this.selectorRing = this.add.graphics();
