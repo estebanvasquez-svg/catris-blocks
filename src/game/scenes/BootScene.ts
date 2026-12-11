@@ -10,6 +10,10 @@ export class BootScene extends Phaser.Scene {
     for (const color of CAT_IDS) {
       this.load.image(`cat_${color}`, `assets/cats/cat_${color}.png`);
       this.load.image(`cat_${color}_sticker`, `assets/cats/cat_${color}_sticker.png`);
+      this.load.spritesheet(`cat_${color}_sheet`, `assets/cats_anim/cat_${color}_sheet.png`, {
+        frameWidth: 192,
+        frameHeight: 192,
+      });
     }
     this.load.image('cat_room_bg', 'assets/cat_room_bg.jpg');
   }

@@ -71,13 +71,20 @@ const PERCH_DEFS: HitboxDef[] = [
 ];
 
 type DesireType = 'fish' | 'yarn' | 'pet';
+type CatAnimState = 'idle' | 'walk' | 'happy' | 'meow' | 'sleep';
+
+const CAT_SHEET_SCALE = 0.42;
+const MEOW_WORDS = ['Miau!', 'Mrrp!', 'Purr~', 'Ñau!', 'Mew!'];
 
 interface RoomCat {
   color: CatColor;
   container: Phaser.GameObjects.Container;
-  sprite: Phaser.GameObjects.Image;
+  sprite: Phaser.GameObjects.Sprite;
   bubble: Phaser.GameObjects.Container | null;
   desire: DesireType | null;
+  state: CatAnimState;
+  stateTimer: number;
+  fxTimer: number;
   x: number;
   y: number;
   vx: number;
@@ -306,8 +313,8 @@ export class CatRoomScene extends Phaser.Scene {
       const container = this.add.container(pos.x, pos.y).setDepth(pos.y);
       const shadow = this.add.ellipse(0, 22, 46, 12, 0x000000, 0.18);
       const sprite = this.add
-        .image(0, 0, `cat_${color}_sticker`)
-        .setScale(0.115)
+        .sprite(0, 0, `cat_${color}_sheet`, 0)
+        .setScale(CAT_SHEET_SCALE)
         .setInteractive({ useHandCursor: true });
 
       container.add([shadow, sprite]);
@@ -319,6 +326,9 @@ export class CatRoomScene extends Phaser.Scene {
         sprite,
         bubble: null,
         desire: null,
+        state: 'idle',
+        stateTimer: 0,
+        fxTimer: Phaser.Math.FloatBetween(0.8, 2.2),
         x: pos.x,
         y: pos.y,
         vx: 0,
@@ -328,7 +338,7 @@ export class CatRoomScene extends Phaser.Scene {
         perch: startPerch,
         jumping: false,
         waitTimer: 0.4 + idx * 0.35,
-        perchTimer: startPerch ? Phaser.Math.FloatBetween(5, 10) : 0,
+        perchTimer: startPerch ? Phaser.Math.FloatBetween(6, 12) : 0,
         phase: idx * 0.85,
       };
 
@@ -557,6 +567,93 @@ export class CatRoomScene extends Phaser.Scene {
     cat.bubble = bubble;
   }
 
+  private setCatState(cat: RoomCat, state: CatAnimState, duration = 0): void {
+    cat.state = state;
+    cat.stateTimer = duration;
+    if (state === 'idle') cat.sprite.setFrame(0);
+    else if (state === 'happy') cat.sprite.setFrame(3);
+    else if (state === 'meow') cat.sprite.setFrame(4);
+    else if (state === 'sleep') cat.sprite.setFrame(5);
+  }
+
+  private spawnMeowBubble(cat: RoomCat): void {
+    const word = Phaser.Utils.Array.GetRandom(MEOW_WORDS);
+    const bubble = this.add
+      .text(cat.x, cat.y - 44, word, {
+        fontFamily: FONT_FAMILY,
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#4e2a66',
+        backgroundColor: '#fff9fc',
+        padding: { x: 6, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(965);
+    this.roomContainer.add(bubble);
+    this.tweens.add({
+      targets: bubble,
+      y: bubble.y - 24,
+      alpha: 0,
+      duration: 950,
+      ease: 'Sine.easeOut',
+      onComplete: () => bubble.destroy(),
+    });
+  }
+
+  private spawnZzz(cat: RoomCat): void {
+    const zzz = this.add
+      .text(cat.x + Phaser.Math.Between(8, 18), cat.y - 26, 'Zzz', {
+        fontFamily: FONT_FAMILY,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#8f6bc2',
+        stroke: '#ffffff',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(960);
+    this.roomContainer.add(zzz);
+    this.tweens.add({
+      targets: zzz,
+      y: zzz.y - 28,
+      x: zzz.x + 12,
+      alpha: 0,
+      duration: 1400,
+      ease: 'Sine.easeOut',
+      onComplete: () => zzz.destroy(),
+    });
+  }
+
+  private spawnDustPuff(x: number, y: number): void {
+    const puff = this.add.circle(x, y + 20, 4, 0xffffff, 0.55).setDepth(y - 2);
+    this.roomContainer.add(puff);
+    this.tweens.add({
+      targets: puff,
+      scale: 2.0,
+      alpha: 0,
+      y: y + 14,
+      duration: 360,
+      onComplete: () => puff.destroy(),
+    });
+  }
+
+  private spawnHappySparkle(cat: RoomCat): void {
+    const icon = Math.random() < 0.5 ? 'deco_heart' : 'deco_star';
+    const fx = this.add
+      .image(cat.x + Phaser.Math.Between(-18, 18), cat.y - 30, icon)
+      .setScale(0.16)
+      .setDepth(965);
+    this.roomContainer.add(fx);
+    this.tweens.add({
+      targets: fx,
+      y: fx.y - 28,
+      alpha: 0,
+      duration: 750,
+      ease: 'Sine.easeOut',
+      onComplete: () => fx.destroy(),
+    });
+  }
+
   private onCatTapped(cat: RoomCat): void {
     sound.unlock();
     if (cat.desire) {
@@ -573,6 +670,10 @@ export class CatRoomScene extends Phaser.Scene {
       writeSave(save);
       this.pawsText.setText(`🐾 ${save.pawsCurrency}`);
       this.statusText.setText(`¡${CAT_MAP[cat.color].name} feliz! +${reward} 🐾`);
+
+      this.setCatState(cat, 'happy', 1.6);
+      this.spawnHappySparkle(cat);
+      this.spawnMeowBubble(cat);
 
       const pop = this.add
         .text(cat.x, cat.y - 38, `+${reward} 🐾`, {
@@ -594,14 +695,16 @@ export class CatRoomScene extends Phaser.Scene {
         onComplete: () => pop.destroy(),
       });
     } else {
-      sound.playMeowNote(540);
-      this.statusText.setText(`${CAT_MAP[cat.color].name} ronronea en la habitación ♪`);
+      sound.playMeowNote(Phaser.Math.Between(480, 620));
+      this.statusText.setText(`${CAT_MAP[cat.color].name} dice ¡miau! ♪`);
+      this.setCatState(cat, 'meow', 1.25);
+      this.spawnMeowBubble(cat);
     }
 
     this.tweens.add({
       targets: cat.sprite,
-      scaleX: 0.135,
-      scaleY: 0.098,
+      scaleX: CAT_SHEET_SCALE * 1.15,
+      scaleY: CAT_SHEET_SCALE * 0.88,
       duration: 110,
       yoyo: true,
     });
@@ -617,7 +720,31 @@ export class CatRoomScene extends Phaser.Scene {
     }
 
     for (const cat of this.cats) {
-      if (cat.jumping) continue;
+      if (cat.jumping) {
+        cat.sprite.setFrame(1);
+        continue;
+      }
+
+      // Active expressive gesture timers (meow, happy, sleep)
+      if (cat.stateTimer > 0) {
+        cat.stateTimer -= dt;
+        cat.fxTimer -= dt;
+        if (cat.state === 'sleep' && cat.fxTimer <= 0) {
+          cat.fxTimer = 1.5;
+          this.spawnZzz(cat);
+        } else if (cat.state === 'happy' && cat.fxTimer <= 0) {
+          cat.fxTimer = 0.65;
+          this.spawnHappySparkle(cat);
+        }
+        cat.sprite.y = cat.state === 'sleep' ? Math.sin(time * 0.003 + cat.phase) * 1.5 : 0;
+        cat.container.x = cat.x;
+        cat.container.y = cat.y;
+        cat.container.setDepth(cat.perch ? 820 + cat.y : cat.y);
+        if (cat.stateTimer <= 0) {
+          this.setCatState(cat, 'idle', 0);
+        }
+        continue;
+      }
 
       if (cat.perch) {
         cat.perchTimer -= dt;
@@ -632,13 +759,31 @@ export class CatRoomScene extends Phaser.Scene {
           const step = Math.sign(dx) * Math.min(Math.abs(dx), 36 * dt);
           cat.x += step;
           cat.sprite.setFlipX(dx < 0);
+          cat.sprite.setFrame(Math.floor(time * 0.008 + cat.phase) % 2 === 0 ? 1 : 2);
+          cat.state = 'walk';
           cat.sprite.y = -Math.abs(Math.sin(time * 0.01 + cat.phase)) * 4;
         } else {
           cat.sprite.y = 0;
+          if (cat.state === 'walk') this.setCatState(cat, 'idle', 0);
           cat.waitTimer -= dt;
           if (cat.waitTimer <= 0) {
-            cat.waitTimer = Phaser.Math.FloatBetween(1.6, 3.6);
-            cat.targetX = Phaser.Math.Between(cat.perch.x + 12, cat.perch.x + cat.perch.w - 12);
+            const roll = Math.random();
+            if (roll < 0.36) {
+              this.setCatState(cat, 'sleep', Phaser.Math.FloatBetween(3.2, 5.5));
+              cat.fxTimer = 0.4;
+              cat.waitTimer = 1.5;
+            } else if (roll < 0.56) {
+              this.setCatState(cat, 'meow', 1.2);
+              this.spawnMeowBubble(cat);
+              cat.waitTimer = 1.5;
+            } else if (roll < 0.72) {
+              this.setCatState(cat, 'happy', 1.4);
+              this.spawnHappySparkle(cat);
+              cat.waitTimer = 1.5;
+            } else {
+              cat.waitTimer = Phaser.Math.FloatBetween(1.6, 3.6);
+              cat.targetX = Phaser.Math.Between(cat.perch.x + 12, cat.perch.x + cat.perch.w - 12);
+            }
           }
         }
         cat.container.x = cat.x;
@@ -659,7 +804,7 @@ export class CatRoomScene extends Phaser.Scene {
         const nextY = cat.y + (dy / dist) * step;
         const resolved = this.pushOutOfSolids(nextX, nextY);
 
-        // If blocked by furniture/tree hitbox, pick a new clear floor target or hop onto nearby perch
+        // If blocked by furniture/tree hitbox, pick a new clear floor target
         if (Math.hypot(resolved.x - cat.x, resolved.y - cat.y) < step * 0.2) {
           const alt = this.findFreeFloorPoint();
           cat.targetX = alt.x;
@@ -668,14 +813,23 @@ export class CatRoomScene extends Phaser.Scene {
           cat.x = resolved.x;
           cat.y = resolved.y;
           cat.sprite.setFlipX(dx < -1);
+          cat.sprite.setFrame(Math.floor(time * 0.009 + cat.phase) % 2 === 0 ? 1 : 2);
+          cat.state = 'walk';
           cat.sprite.y = -Math.abs(Math.sin(time * 0.011 + cat.phase)) * 5;
+          cat.fxTimer -= dt;
+          if (cat.fxTimer <= 0) {
+            cat.fxTimer = 0.42;
+            this.spawnDustPuff(cat.x, cat.y);
+          }
         }
       } else {
         cat.sprite.y = 0;
+        if (cat.state === 'walk') this.setCatState(cat, 'idle', 0);
         cat.waitTimer -= dt;
         if (cat.waitTimer <= 0) {
-          // 28% chance to hop up onto a nearby furniture or tree perch!
-          if (Math.random() < 0.28) {
+          const roll = Math.random();
+          if (roll < 0.25) {
+            // Hop up onto a nearby furniture or tree perch!
             const candidates = this.perchRects.filter(
               (p) => Math.hypot(p.x + p.w / 2 - cat.x, p.y + p.h / 2 - cat.y) < 340,
             );
@@ -689,11 +843,24 @@ export class CatRoomScene extends Phaser.Scene {
               chosen,
             );
             continue;
+          } else if (roll < 0.42) {
+            this.setCatState(cat, 'meow', 1.2);
+            this.spawnMeowBubble(cat);
+            cat.waitTimer = 1.6;
+          } else if (roll < 0.56) {
+            this.setCatState(cat, 'happy', 1.4);
+            this.spawnHappySparkle(cat);
+            cat.waitTimer = 1.6;
+          } else if (roll < 0.68) {
+            this.setCatState(cat, 'sleep', Phaser.Math.FloatBetween(3.0, 5.2));
+            cat.fxTimer = 0.4;
+            cat.waitTimer = 1.8;
+          } else {
+            cat.waitTimer = Phaser.Math.FloatBetween(1.4, 3.4);
+            const next = this.findFreeFloorPoint();
+            cat.targetX = next.x;
+            cat.targetY = next.y;
           }
-          cat.waitTimer = Phaser.Math.FloatBetween(1.4, 3.4);
-          const next = this.findFreeFloorPoint();
-          cat.targetX = next.x;
-          cat.targetY = next.y;
         }
       }
 
