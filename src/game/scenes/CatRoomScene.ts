@@ -429,12 +429,33 @@ export class CatRoomScene extends Phaser.Scene {
     if (tappedPerch) {
       const destX = Phaser.Math.Clamp(roomX, tappedPerch.x + 14, tappedPerch.x + tappedPerch.w - 14);
       const destY = tappedPerch.y + tappedPerch.h * 0.55;
-      this.hopCatTo(closest, destX, destY, tappedPerch);
-      this.statusText.setText(`${CAT_MAP[closest.color].name} saltó a ${tappedPerch.label}`);
+      const dist = Math.hypot(destX - closest.x, destY - closest.y);
+      const isJumpingDown = destY > closest.y + 18;
+      if (isJumpingDown || dist <= 145) {
+        this.hopCatTo(closest, destX, destY, tappedPerch);
+        this.statusText.setText(`${CAT_MAP[closest.color].name} saltó a ${tappedPerch.label}`);
+      } else {
+        // Too far to jump up: walk closer toward the perch first!
+        const walkSpot = this.pushOutOfSolids(destX, Phaser.Math.Clamp(destY + 60, FLOOR_TOP_Y, FLOOR_BOTTOM_Y));
+        closest.targetX = walkSpot.x;
+        closest.targetY = walkSpot.y;
+        closest.waitTimer = 0;
+        this.statusText.setText(`${CAT_MAP[closest.color].name} camina hacia ${tappedPerch.label}`);
+      }
     } else if (roomY >= FLOOR_TOP_Y - 10) {
       if (closest.perch) {
         const clamped = this.pushOutOfSolids(roomX, Phaser.Math.Clamp(roomY, FLOOR_TOP_Y, FLOOR_BOTTOM_Y));
-        this.hopCatTo(closest, clamped.x, clamped.y, null);
+        const dist = Math.hypot(clamped.x - closest.x, clamped.y - closest.y);
+        const isJumpingDown = clamped.y > closest.y + 18;
+        if (isJumpingDown || dist <= 145) {
+          this.hopCatTo(closest, clamped.x, clamped.y, null);
+        } else {
+          // Jump down straight below the perch first, then walk to target
+          const dropX = Phaser.Math.Clamp(closest.x, 40, WORLD_WIDTH - 40);
+          const dropY = Phaser.Math.Clamp(closest.y + 90, FLOOR_TOP_Y, FLOOR_BOTTOM_Y);
+          const drop = this.pushOutOfSolids(dropX, dropY);
+          this.hopCatTo(closest, drop.x, drop.y, null);
+        }
       } else {
         const clamped = this.pushOutOfSolids(roomX, Phaser.Math.Clamp(roomY, FLOOR_TOP_Y, FLOOR_BOTTOM_Y));
         closest.targetX = clamped.x;
@@ -512,12 +533,16 @@ export class CatRoomScene extends Phaser.Scene {
 
     const startX = cat.x;
     const startY = cat.y;
-    const arcHeight = Math.min(95, 36 + Math.hypot(destX - startX, destY - startY) * 0.25);
+    const dist = Math.hypot(destX - startX, destY - startY);
+    const isJumpingDown = destY > startY + 18;
+    const arcHeight = isJumpingDown
+      ? Math.min(48, 18 + dist * 0.14)
+      : Math.min(58, 22 + dist * 0.22);
 
     this.tweens.addCounter({
       from: 0,
       to: 1,
-      duration: 460,
+      duration: Math.max(300, Math.min(520, 260 + dist * 0.85)),
       ease: 'Sine.easeInOut',
       onUpdate: (tween) => {
         const t = tween.getValue() ?? 0;
@@ -837,20 +862,25 @@ export class CatRoomScene extends Phaser.Scene {
         if (cat.waitTimer <= 0) {
           const roll = Math.random();
           if (roll < 0.25) {
-            // Hop up onto a nearby furniture or tree perch!
-            const candidates = this.perchRects.filter(
-              (p) => Math.hypot(p.x + p.w / 2 - cat.x, p.y + p.h / 2 - cat.y) < 340,
-            );
-            const chosen = candidates.length > 0
-              ? Phaser.Utils.Array.GetRandom(candidates)
-              : Phaser.Utils.Array.GetRandom(this.perchRects);
-            this.hopCatTo(
-              cat,
-              Phaser.Math.Between(chosen.x + 12, chosen.x + chosen.w - 12),
-              chosen.y + chosen.h * 0.55,
-              chosen,
-            );
-            continue;
+            // Only do small hops (<= 145px) to a nearby perch! Never jump across the room.
+            const candidates = this.perchRects.filter((p) => {
+              const px = Phaser.Math.Clamp(cat.x, p.x + 12, p.x + p.w - 12);
+              const py = p.y + p.h * 0.55;
+              const d = Math.hypot(px - cat.x, py - cat.y);
+              return d <= 145 || py > cat.y + 18;
+            });
+            if (candidates.length > 0) {
+              const chosen = Phaser.Utils.Array.GetRandom(candidates);
+              const destX = Phaser.Math.Clamp(cat.x + Phaser.Math.Between(-45, 45), chosen.x + 12, chosen.x + chosen.w - 12);
+              const destY = chosen.y + chosen.h * 0.55;
+              this.hopCatTo(cat, destX, destY, chosen);
+              continue;
+            }
+            // No perch close enough: just walk to another floor point instead of super-jumping
+            cat.waitTimer = Phaser.Math.FloatBetween(1.0, 2.2);
+            const next = this.findFreeFloorPoint();
+            cat.targetX = next.x;
+            cat.targetY = next.y;
           } else if (roll < 0.38) {
             this.setCatState(cat, 'meow', 1.2);
             this.spawnMeowBubble(cat);
