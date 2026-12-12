@@ -71,7 +71,7 @@ const PERCH_DEFS: HitboxDef[] = [
 ];
 
 type DesireType = 'fish' | 'yarn' | 'pet';
-type CatAnimState = 'idle' | 'walk' | 'happy' | 'meow' | 'sleep';
+type CatAnimState = 'idle' | 'walk' | 'happy' | 'meow' | 'sleep' | 'hungry' | 'tired';
 
 const CAT_SHEET_SCALE = 0.42;
 const MEOW_WORDS = ['Miau!', 'Mrrp!', 'Purr~', 'Ñau!', 'Mew!'];
@@ -574,6 +574,8 @@ export class CatRoomScene extends Phaser.Scene {
     else if (state === 'happy') cat.sprite.setFrame(3);
     else if (state === 'meow') cat.sprite.setFrame(4);
     else if (state === 'sleep') cat.sprite.setFrame(5);
+    else if (state === 'hungry') cat.sprite.setFrame(6);
+    else if (state === 'tired') cat.sprite.setFrame(7);
   }
 
   private spawnMeowBubble(cat: RoomCat): void {
@@ -768,15 +770,21 @@ export class CatRoomScene extends Phaser.Scene {
           cat.waitTimer -= dt;
           if (cat.waitTimer <= 0) {
             const roll = Math.random();
-            if (roll < 0.36) {
+            if (roll < 0.28) {
               this.setCatState(cat, 'sleep', Phaser.Math.FloatBetween(3.2, 5.5));
               cat.fxTimer = 0.4;
               cat.waitTimer = 1.5;
-            } else if (roll < 0.56) {
+            } else if (roll < 0.44) {
+              this.setCatState(cat, 'hungry', Phaser.Math.FloatBetween(2.2, 3.6));
+              cat.waitTimer = 1.5;
+            } else if (roll < 0.58) {
+              this.setCatState(cat, 'tired', Phaser.Math.FloatBetween(2.2, 3.6));
+              cat.waitTimer = 1.5;
+            } else if (roll < 0.72) {
               this.setCatState(cat, 'meow', 1.2);
               this.spawnMeowBubble(cat);
               cat.waitTimer = 1.5;
-            } else if (roll < 0.72) {
+            } else if (roll < 0.84) {
               this.setCatState(cat, 'happy', 1.4);
               this.spawnHappySparkle(cat);
               cat.waitTimer = 1.5;
@@ -843,15 +851,21 @@ export class CatRoomScene extends Phaser.Scene {
               chosen,
             );
             continue;
-          } else if (roll < 0.42) {
+          } else if (roll < 0.38) {
             this.setCatState(cat, 'meow', 1.2);
             this.spawnMeowBubble(cat);
             cat.waitTimer = 1.6;
-          } else if (roll < 0.56) {
+          } else if (roll < 0.50) {
             this.setCatState(cat, 'happy', 1.4);
             this.spawnHappySparkle(cat);
             cat.waitTimer = 1.6;
-          } else if (roll < 0.68) {
+          } else if (roll < 0.62) {
+            this.setCatState(cat, 'hungry', Phaser.Math.FloatBetween(2.2, 3.6));
+            cat.waitTimer = 1.6;
+          } else if (roll < 0.72) {
+            this.setCatState(cat, 'tired', Phaser.Math.FloatBetween(2.2, 3.6));
+            cat.waitTimer = 1.6;
+          } else if (roll < 0.82) {
             this.setCatState(cat, 'sleep', Phaser.Math.FloatBetween(3.0, 5.2));
             cat.fxTimer = 0.4;
             cat.waitTimer = 1.8;
