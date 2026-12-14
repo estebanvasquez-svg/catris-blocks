@@ -74,17 +74,44 @@ function getCamouflageTintForLevel(level: number): number {
   return 0xf3dfc6; // Warm bakery tint
 }
 
-// 30 curated hiding spots distributed across shelves, crowds, stairs, balconies & tables
-const HIDING_SPOTS: Array<{ nx: number; ny: number }> = [
-  { nx: 0.05, ny: 0.14 }, { nx: 0.06, ny: 0.36 }, { nx: 0.07, ny: 0.62 }, { nx: 0.06, ny: 0.86 },
-  { nx: 0.14, ny: 0.22 }, { nx: 0.15, ny: 0.48 }, { nx: 0.16, ny: 0.75 }, { nx: 0.22, ny: 0.90 },
-  { nx: 0.24, ny: 0.15 }, { nx: 0.27, ny: 0.37 }, { nx: 0.28, ny: 0.61 }, { nx: 0.34, ny: 0.24 },
-  { nx: 0.35, ny: 0.50 }, { nx: 0.36, ny: 0.80 }, { nx: 0.42, ny: 0.14 }, { nx: 0.44, ny: 0.41 },
-  { nx: 0.46, ny: 0.67 }, { nx: 0.49, ny: 0.89 }, { nx: 0.54, ny: 0.27 }, { nx: 0.57, ny: 0.54 },
-  { nx: 0.62, ny: 0.16 }, { nx: 0.64, ny: 0.40 }, { nx: 0.66, ny: 0.73 }, { nx: 0.72, ny: 0.25 },
-  { nx: 0.73, ny: 0.56 }, { nx: 0.75, ny: 0.87 }, { nx: 0.82, ny: 0.20 }, { nx: 0.84, ny: 0.46 },
-  { nx: 0.86, ny: 0.76 }, { nx: 0.94, ny: 0.30 },
+// Curated surface-grounded hiding spots per level (tables, shelves, counters, floors — never floating on blank walls)
+const BAKERY_HIDING_SPOTS: Array<{ nx: number; ny: number }> = [
+  { nx: 0.11, ny: 0.21 }, { nx: 0.22, ny: 0.13 }, { nx: 0.12, ny: 0.31 }, { nx: 0.03, ny: 0.35 },
+  { nx: 0.42, ny: 0.12 }, { nx: 0.50, ny: 0.08 }, { nx: 0.66, ny: 0.09 }, { nx: 0.76, ny: 0.10 },
+  { nx: 0.61, ny: 0.23 }, { nx: 0.43, ny: 0.28 }, { nx: 0.89, ny: 0.24 }, { nx: 0.96, ny: 0.28 },
+  { nx: 0.97, ny: 0.15 }, { nx: 0.82, ny: 0.35 }, { nx: 0.06, ny: 0.57 }, { nx: 0.14, ny: 0.64 },
+  { nx: 0.27, ny: 0.45 }, { nx: 0.36, ny: 0.41 }, { nx: 0.44, ny: 0.41 }, { nx: 0.54, ny: 0.37 },
+  { nx: 0.53, ny: 0.56 }, { nx: 0.65, ny: 0.43 }, { nx: 0.78, ny: 0.49 }, { nx: 0.94, ny: 0.56 },
+  { nx: 0.96, ny: 0.71 }, { nx: 0.05, ny: 0.72 }, { nx: 0.07, ny: 0.90 }, { nx: 0.25, ny: 0.83 },
+  { nx: 0.39, ny: 0.93 }, { nx: 0.55, ny: 0.85 }, { nx: 0.66, ny: 0.93 }, { nx: 0.70, ny: 0.69 },
+  { nx: 0.89, ny: 0.94 },
 ];
+
+const LIBRARY_HIDING_SPOTS: Array<{ nx: number; ny: number }> = [
+  { nx: 0.04, ny: 0.25 }, { nx: 0.14, ny: 0.20 }, { nx: 0.24, ny: 0.18 }, { nx: 0.36, ny: 0.18 },
+  { nx: 0.48, ny: 0.16 }, { nx: 0.62, ny: 0.15 }, { nx: 0.74, ny: 0.16 }, { nx: 0.88, ny: 0.21 },
+  { nx: 0.95, ny: 0.25 }, { nx: 0.08, ny: 0.45 }, { nx: 0.17, ny: 0.41 }, { nx: 0.36, ny: 0.38 },
+  { nx: 0.48, ny: 0.41 }, { nx: 0.62, ny: 0.37 }, { nx: 0.79, ny: 0.40 }, { nx: 0.92, ny: 0.47 },
+  { nx: 0.06, ny: 0.72 }, { nx: 0.14, ny: 0.85 }, { nx: 0.21, ny: 0.68 }, { nx: 0.32, ny: 0.80 },
+  { nx: 0.45, ny: 0.66 }, { nx: 0.56, ny: 0.82 }, { nx: 0.64, ny: 0.64 }, { nx: 0.72, ny: 0.86 },
+  { nx: 0.82, ny: 0.63 }, { nx: 0.86, ny: 0.91 }, { nx: 0.95, ny: 0.84 }, { nx: 0.52, ny: 0.54 },
+  { nx: 0.28, ny: 0.53 }, { nx: 0.71, ny: 0.49 },
+];
+
+const UPRIGHT_KEYS = new Set([
+  'obj_jam_jar',
+  'obj_muffin',
+  'obj_chef_hat',
+  'obj_potion',
+  'obj_wizard_hat',
+  'obj_crystal_ball',
+  'obj_candle',
+]);
+
+function getHidingSpotsForLevel(level: number): Array<{ nx: number; ny: number }> {
+  if (level === 2) return LIBRARY_HIDING_SPOTS;
+  return BAKERY_HIDING_SPOTS;
+}
 
 interface TrayGroup {
   foundCount: number;
@@ -406,7 +433,7 @@ export class WallyCatScene extends Phaser.Scene {
     ];
 
     const totalNeeded = groups.length * COPIES_PER_ITEM;
-    const spots = Phaser.Utils.Array.Shuffle([...HIDING_SPOTS]).slice(0, totalNeeded);
+    const spots = Phaser.Utils.Array.Shuffle([...getHidingSpotsForLevel(this.level)]).slice(0, totalNeeded);
     let spotIdx = 0;
 
     groups.forEach((item, groupIdx) => {
@@ -447,10 +474,11 @@ export class WallyCatScene extends Phaser.Scene {
         const wy = Math.round(Phaser.Math.Clamp(spot.ny * WORLD_HEIGHT, 36, WORLD_HEIGHT - 36));
 
         const targetSize = item.isCat ? 23 : 20;
+        const maxAngle = item.isCat || UPRIGHT_KEYS.has(item.worldTex) ? 8 : 18;
         const sprite = this.add
           .image(wx, wy, item.worldTex)
           .setDisplaySize(targetSize, targetSize)
-          .setAngle(Phaser.Math.Between(-24, 24))
+          .setAngle(Phaser.Math.Between(-maxAngle, maxAngle))
           .setTint(camoTint)
           .setAlpha(0.9)
           .setInteractive({ useHandCursor: true, pixelPerfect: false })
@@ -577,14 +605,14 @@ export class WallyCatScene extends Phaser.Scene {
   }
 
   private toggleZoom(): void {
-    const steps = [1.0, 1.8, 2.6, 3.5];
+    const steps = [1.0, 2.0, 3.0];
     const next = steps.find((s) => s > this.zoomLevel + 0.15) ?? 1.0;
     const vp = this.getViewport();
     this.setZoom(next, GAME_WIDTH / 2, vp.top + vp.height / 2);
   }
 
   private setZoom(nextZoom: number, focusX: number, focusY: number): void {
-    const clamped = Phaser.Math.Clamp(nextZoom, 1.0, 3.6);
+    const clamped = Phaser.Math.Clamp(nextZoom, 1.0, 3.0);
     const oldScale = this.getEffectiveScale();
     const worldX = (focusX - this.worldContainer.x) / oldScale;
     const worldY = (focusY - this.worldContainer.y) / oldScale;
