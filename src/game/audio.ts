@@ -597,203 +597,196 @@ class SoundManager {
   }
 
   private scheduleThemeBar(barIndex: number, barStart: number, beatSec: number): void {
-    // 2/4 time signature at 55 BPM -> 2 beats per bar, swung triplet blues feel (2/3 of beat)
+    // 4/4 Zen Lofi Chill at 68 BPM inspired by Radiohead's "Creep" (G -> B -> C -> Cm)
     const bar = barIndex % 8;
-    const swing = 2 / 3;
 
-    // Coherent voice-leading piano inversions for C -> E -> F -> G (8-bar A/B arrangement):
-    // Bar 0 (C 1st inv):  E4, G4, C5
-    // Bar 1 (E root):     E4, G#4, B4  (E4 stays, G4->G#4, C5->B4)
-    // Bar 2 (F root):     F4, A4, C5   (each voice steps +1 semitone from E!)
-    // Bar 3 (G7 3rd inv): F4, G4, B4   (F4 stays, A4->G4, C5->B4 -> resolves cleanly to C!)
-    // Bar 4 (C 2nd inv):  G4, C5, E5   (brighter lift for B section)
-    // Bar 5 (E 1st inv):  G#4, B4, E5  (E5 stays, G4->G#4, C5->B4)
-    // Bar 6 (F 1st inv):  A4, C5, F5   (each voice steps +1 semitone!)
-    // Bar 7 (G 2nd inv):  G4, B4, D5   (smooth turnaround back to C)
     const progression: Array<{
       chord: number[];
-      altChord: number[];
+      pad: number[];
+      arp: number[];
       bass1: number;
       bass2: number;
       melody: Array<{ beat: number; freq: number; dur: number; vol?: number }>;
     }> = [
       {
-        // Bar 0: Cmaj7 (1st inversion [E4, G4, B4, C5] - wistful & nostalgic)
-        chord: [329.63, 392.0, 493.88, 523.25],
-        altChord: [329.63, 392.0, 493.88],
-        bass1: 130.81, // C3
-        bass2: 98.0,   // G2
-        melody: [
-          { beat: 0.0, freq: 493.88, dur: 0.95, vol: 0.088 }, // B4 (wistful maj7)
-          { beat: 1.0, freq: 392.0, dur: 0.72, vol: 0.082 },  // G4 (gentle sigh)
-          { beat: 1 + swing, freq: 440.0, dur: 0.45, vol: 0.072 }, // A4
-        ],
-      },
-      {
-        // Bar 1: E7 (2nd inversion [B3, D4, E4, G#4], bittersweet pull)
-        chord: [246.94, 329.63, 415.3],
-        altChord: [246.94, 293.66, 329.63, 415.3], // E7 (2nd inv)
-        bass1: 103.83, // G#2
-        bass2: 123.47, // B2
-        melody: [
-          { beat: 0.0, freq: 493.88, dur: 0.9, vol: 0.088 },  // B4
-          { beat: 1.0, freq: 415.3, dur: 0.62, vol: 0.082 },  // G#4
-          { beat: 1 + swing, freq: 392.0, dur: 0.42, vol: 0.072 }, // G4 passing sigh
-        ],
-      },
-      {
-        // Bar 2: Fmaj7 (2nd inversion [C4, E4, F4, A4] - deep tender nostalgia)
-        chord: [261.63, 329.63, 349.23, 440.0],
-        altChord: [261.63, 329.63, 440.0],
-        bass1: 110.0,  // A2
-        bass2: 130.81, // C3
-        melody: [
-          { beat: 0.0, freq: 440.0, dur: 0.95, vol: 0.088 },  // A4
-          { beat: 1.0, freq: 392.0, dur: 0.55, vol: 0.08 },   // G4
-          { beat: 1 + swing, freq: 349.23, dur: 0.52, vol: 0.078 }, // F4
-        ],
-      },
-      {
-        // Bar 3: G6 -> G7 (1st inversion [B3, D4, E4, G4] -> [B3, F4, G4])
-        chord: [246.94, 293.66, 329.63, 392.0],
-        altChord: [246.94, 349.23, 392.0], // G7 1st inv
-        bass1: 123.47, // B2
-        bass2: 98.0,   // G2
-        melody: [
-          { beat: 0.0, freq: 329.63, dur: 0.85, vol: 0.085 }, // E4 (G6 yearning)
-          { beat: 1.0, freq: 293.66, dur: 0.88, vol: 0.08 },  // D4
-        ],
-      },
-      {
-        // Bar 4: Cmaj7 (2nd inversion [G4, B4, C5, E5])
-        chord: [392.0, 493.88, 523.25, 659.25],
-        altChord: [392.0, 493.88, 659.25],
-        bass1: 130.81, // C3
-        bass2: 164.81, // E3
-        melody: [
-          { beat: 0.0, freq: 659.25, dur: 0.88, vol: 0.086 }, // E5
-          { beat: 1.0, freq: 587.33, dur: 0.58, vol: 0.08 },  // D5
-          { beat: 1 + swing, freq: 523.25, dur: 0.5, vol: 0.08 }, // C5
-        ],
-      },
-      {
-        // Bar 5: E7 (1st inversion [G#4, B4, D5, E5])
-        chord: [415.3, 493.88, 659.25],
-        altChord: [415.3, 493.88, 587.33],
-        bass1: 164.81, // E3
-        bass2: 103.83, // G#2
-        melody: [
-          { beat: 0.0, freq: 587.33, dur: 0.82, vol: 0.084 }, // D5 (bluesy 7th)
-          { beat: 1.0, freq: 493.88, dur: 0.65, vol: 0.08 },  // B4
-          { beat: 1 + swing, freq: 415.3, dur: 0.45, vol: 0.072 }, // G#4
-        ],
-      },
-      {
-        // Bar 6: Fmaj7 (1st inversion [A4, C5, E5, F5])
-        chord: [440.0, 523.25, 659.25],
-        altChord: [440.0, 523.25, 698.46],
-        bass1: 174.61, // F3
-        bass2: 110.0,  // A2
-        melody: [
-          { beat: 0.0, freq: 523.25, dur: 0.92, vol: 0.086 }, // C5
-          { beat: 1.0, freq: 493.88, dur: 0.58, vol: 0.08 },  // B4
-          { beat: 1 + swing, freq: 440.0, dur: 0.48, vol: 0.078 }, // A4
-        ],
-      },
-      {
-        // Bar 7: G6/Gsus4 (2nd inversion [D4, G4, A4, B4] -> tender turnaround)
-        chord: [293.66, 392.0, 440.0, 493.88],
-        altChord: [293.66, 349.23, 392.0, 493.88],
+        // Bar 0: Gmaj7 (warm & dreamy)
+        chord: [246.94, 293.66, 369.99, 392.0], // B3, D4, F#4, G4
+        pad: [196.0, 246.94, 293.66],
+        arp: [196.0, 246.94, 293.66, 392.0, 293.66, 246.94, 293.66, 369.99],
         bass1: 98.0,   // G2
         bass2: 146.83, // D3
         melody: [
-          { beat: 0.0, freq: 440.0, dur: 0.88, vol: 0.084 },  // A4
-          { beat: 1.0, freq: 392.0, dur: 0.92, vol: 0.08 },   // G4
+          { beat: 0.5, freq: 587.33, dur: 1.1, vol: 0.056 },  // D5
+          { beat: 1.75, freq: 493.88, dur: 0.9, vol: 0.052 }, // B4
+          { beat: 2.75, freq: 392.0, dur: 1.1, vol: 0.05 },   // G4
+        ],
+      },
+      {
+        // Bar 1: G6 / Gmaj7 continuation
+        chord: [246.94, 293.66, 329.63, 392.0], // B3, D4, E4, G4
+        pad: [196.0, 246.94, 293.66],
+        arp: [196.0, 246.94, 293.66, 392.0, 329.63, 293.66, 246.94, 293.66],
+        bass1: 98.0,   // G2
+        bass2: 123.47, // B2
+        melody: [
+          { beat: 0.0, freq: 493.88, dur: 1.2, vol: 0.054 },  // B4
+          { beat: 1.5, freq: 587.33, dur: 1.1, vol: 0.056 },  // D5
+          { beat: 3.0, freq: 493.88, dur: 0.9, vol: 0.048 },  // B4
+        ],
+      },
+      {
+        // Bar 2: B7 (signature bittersweet harmonic lift)
+        chord: [246.94, 311.13, 369.99, 440.0], // B3, D#4, F#4, A4
+        pad: [246.94, 311.13, 369.99],
+        arp: [246.94, 311.13, 369.99, 493.88, 369.99, 311.13, 369.99, 440.0],
+        bass1: 123.47, // B2
+        bass2: 92.5,   // F#2
+        melody: [
+          { beat: 0.5, freq: 622.25, dur: 1.1, vol: 0.055 },  // D#5
+          { beat: 1.75, freq: 493.88, dur: 0.9, vol: 0.052 }, // B4
+          { beat: 2.75, freq: 369.99, dur: 1.1, vol: 0.048 }, // F#4
+        ],
+      },
+      {
+        // Bar 3: B7 continuation
+        chord: [246.94, 311.13, 369.99, 493.88],
+        pad: [246.94, 311.13, 369.99],
+        arp: [246.94, 311.13, 369.99, 493.88, 440.0, 369.99, 311.13, 369.99],
+        bass1: 123.47, // B2
+        bass2: 146.83, // D3 passing
+        melody: [
+          { beat: 0.0, freq: 493.88, dur: 1.2, vol: 0.052 },  // B4
+          { beat: 1.5, freq: 622.25, dur: 1.2, vol: 0.056 },  // D#5
+          { beat: 3.0, freq: 493.88, dur: 0.9, vol: 0.048 },  // B4
+        ],
+      },
+      {
+        // Bar 4: Cmaj7 (open nostalgic warmth)
+        chord: [261.63, 329.63, 392.0, 493.88], // C4, E4, G4, B4
+        pad: [261.63, 329.63, 392.0],
+        arp: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 392.0, 493.88],
+        bass1: 130.81, // C3
+        bass2: 98.0,   // G2
+        melody: [
+          { beat: 0.5, freq: 659.25, dur: 1.1, vol: 0.054 },  // E5
+          { beat: 1.75, freq: 523.25, dur: 0.9, vol: 0.052 }, // C5
+          { beat: 2.75, freq: 392.0, dur: 1.1, vol: 0.048 },  // G4
+        ],
+      },
+      {
+        // Bar 5: Cmaj7 -> C6
+        chord: [261.63, 329.63, 392.0, 440.0], // C4, E4, G4, A4
+        pad: [261.63, 329.63, 392.0],
+        arp: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 392.0],
+        bass1: 130.81, // C3
+        bass2: 164.81, // E3
+        melody: [
+          { beat: 0.0, freq: 523.25, dur: 1.2, vol: 0.052 },  // C5
+          { beat: 1.5, freq: 659.25, dur: 1.0, vol: 0.054 },  // E5
+          { beat: 2.75, freq: 587.33, dur: 1.0, vol: 0.05 },  // D5
+        ],
+      },
+      {
+        // Bar 6: Cm6 (iconic melancholic minor iv resolution)
+        chord: [261.63, 311.13, 392.0, 440.0], // C4, Eb4, G4, A4
+        pad: [261.63, 311.13, 392.0],
+        arp: [261.63, 311.13, 392.0, 523.25, 392.0, 311.13, 392.0, 440.0],
+        bass1: 130.81, // C3
+        bass2: 98.0,   // G2
+        melody: [
+          { beat: 0.5, freq: 622.25, dur: 1.1, vol: 0.054 },  // Eb5
+          { beat: 1.75, freq: 523.25, dur: 0.9, vol: 0.052 }, // C5
+          { beat: 2.75, freq: 392.0, dur: 1.1, vol: 0.048 },  // G4
+        ],
+      },
+      {
+        // Bar 7: Cm7 -> tender turnaround to G
+        chord: [261.63, 311.13, 392.0, 466.16], // C4, Eb4, G4, Bb4
+        pad: [261.63, 311.13, 392.0],
+        arp: [261.63, 311.13, 392.0, 466.16, 392.0, 311.13, 293.66, 246.94],
+        bass1: 130.81, // C3
+        bass2: 98.0,   // G2
+        melody: [
+          { beat: 0.0, freq: 622.25, dur: 1.1, vol: 0.052 },  // Eb5
+          { beat: 1.5, freq: 587.33, dur: 0.9, vol: 0.05 },   // D5
+          { beat: 2.5, freq: 523.25, dur: 0.9, vol: 0.048 },  // C5
+          { beat: 3.5, freq: 493.88, dur: 0.7, vol: 0.046 },  // B4 (resolves into G!)
         ],
       },
     ];
 
     const data = progression[bar];
 
-    // Subtle soft pad underneath for warmth
-    this.playSoftPad(data.chord.slice(0, 3), barStart, beatSec * 1.9, 0.01);
+    // Warm Zen ambient pad across the full 4/4 bar
+    this.playSoftPad(data.pad, barStart, beatSec * 3.9, 0.015);
 
-    // Bouncy video-game octave bassline (root -> octave -> fifth/walk -> octave)
-    this.playGameBassNote(data.bass1, barStart, beatSec * 0.44, 0.16);
-    this.playGameBassNote(data.bass1 * 2, barStart + beatSec * 0.5, beatSec * 0.36, 0.11);
-    this.playGameBassNote(data.bass2, barStart + beatSec, beatSec * 0.44, 0.15);
-    this.playGameBassNote(data.bass2 * 2, barStart + beatSec * 1.5, beatSec * 0.36, 0.1);
+    // Deep, calm sub-warm bass (no bouncy octave jumps)
+    this.playGameBassNote(data.bass1, barStart, beatSec * 2.2, 0.12);
+    this.playGameBassNote(data.bass2, barStart + beatSec * 2.5, beatSec * 1.4, 0.095);
 
-    // Gentle warm 8th-note chord arpeggio (no high whistle octave)
-    const arpNotes = [data.chord[0], data.chord[1], data.chord[2], data.chord[3] ?? data.chord[1]];
-    arpNotes.forEach((f, idx) => {
-      this.playGameArpNote(f, barStart + idx * beatSec * 0.5, beatSec * 0.38, 0.022);
+    // Signature "Creep" arpeggio in gentle lofi felt-piano/sine 8th notes
+    data.arp.forEach((f, idx) => {
+      const microHumanize = (idx % 2 === 1 ? 0.014 : 0); // subtle lofi swing feel
+      this.playGameArpNote(f, barStart + idx * beatSec * 0.5 + microHumanize, beatSec * 0.75, 0.024);
     });
 
-    // Crisp staccato Piano Chords on off-beats for bouncy groove
-    this.playPianoChord(data.chord, barStart, beatSec * 0.45, 0.065);
-    this.playPianoChord(data.altChord, barStart + beatSec, beatSec * 0.4, 0.055);
+    // Soft sustained felt-piano chord on beat 1 (and gentle breath on beat 3)
+    this.playPianoChord(data.chord, barStart, beatSec * 2.4, 0.042);
+    this.playPianoChord(data.chord.slice(0, 3), barStart + beatSec * 2.5, beatSec * 1.3, 0.028);
 
-    // Warm Piano melody (removed high-pitched *2 square/triangle whistle lead)
+    // Warm, singing Zen lofi piano melody
     for (const note of data.melody) {
-      const noteDur = Math.max(0.14, note.dur * 0.72) * beatSec;
+      const noteDur = note.dur * beatSec;
       const t = barStart + note.beat * beatSec;
-      this.playPianoNote(note.freq, t, noteDur * 1.15, (note.vol ?? 0.085) * 1.25);
+      this.playPianoNote(note.freq, t, noteDur, note.vol ?? 0.052);
     }
 
-    // Crisp Arcade Drum Groove (2/4 upbeat pulse)
-    this.playBluesKick(barStart, 0.28);
-    if (bar % 2 === 1) {
-      this.playBluesKick(barStart + beatSec * 0.75, 0.16);
+    // Ultra-soft Zen Lofi Chillhop beat (warm kick + dusty brush backbeat)
+    this.playBluesKick(barStart, 0.14);
+    this.playBluesKick(barStart + beatSec * 2.5, 0.085);
+    this.playBluesSnare(barStart + beatSec * 1.0, 0.026);
+    this.playBluesSnare(barStart + beatSec * 3.0, 0.028);
+
+    // Gentle lofi shaker/hat pulse
+    for (let i = 0; i < 8; i++) {
+      const hatTime = barStart + i * beatSec * 0.5 + (i % 2 === 1 ? 0.012 : 0);
+      this.playBluesBrushHat(hatTime, i % 2 === 0 ? 0.022 : 0.014, false);
     }
-    this.playBluesSnare(barStart + beatSec, 0.16); // Snappy backbeat on beat 2
 
-    // Energetic 8th-note hi-hat pulse with turnaround open hat
-    this.playBluesBrushHat(barStart, 0.05, false);
-    this.playBluesBrushHat(barStart + beatSec * 0.5, 0.042, false);
-    this.playBluesBrushHat(barStart + beatSec, 0.055, false);
-    this.playBluesBrushHat(barStart + beatSec * 1.5, 0.048, bar % 4 === 3);
-
-    // Every 8 bars (bars 8..15 of each 16-bar cycle), add normal/tenor lofi saxophone accompaniment
+    // Bars 8..15: add tender lofi sax whispers over the Creep progression
     if (barIndex >= 8) {
       const saxPhrases: Array<Array<{ beat: number; freq: number; dur: number; scoop?: boolean }>> = [
         [
-          { beat: 0.0, freq: 392.0, dur: 0.82, scoop: true }, // G4
-          { beat: 1.0, freq: 329.63, dur: 0.52 },             // E4
-          { beat: 1 + swing, freq: 392.0, dur: 0.36 },        // G4
+          { beat: 0.5, freq: 392.0, dur: 1.4, scoop: true }, // G4
+          { beat: 2.5, freq: 493.88, dur: 1.2 },             // B4
         ],
         [
-          { beat: 0.0, freq: 415.3, dur: 0.85, scoop: true }, // G#4
-          { beat: 1.0, freq: 493.88, dur: 0.72 },             // B4
+          { beat: 0.5, freq: 587.33, dur: 1.5, scoop: true }, // D5
+          { beat: 2.5, freq: 493.88, dur: 1.2 },              // B4
         ],
         [
-          { beat: 0.0, freq: 523.25, dur: 0.82, scoop: true }, // C5
-          { beat: 1.0, freq: 440.0, dur: 0.52 },              // A4
-          { beat: 1 + swing, freq: 349.23, dur: 0.38 },       // F4
+          { beat: 0.5, freq: 493.88, dur: 1.3, scoop: true }, // B4
+          { beat: 2.25, freq: 466.16, dur: 1.4 },             // A#4/B color
         ],
         [
-          { beat: 0.0, freq: 392.0, dur: 0.7 },               // G4
-          { beat: 1.0, freq: 349.23, dur: 0.52 },             // F4
-          { beat: 1 + swing, freq: 293.66, dur: 0.38 },       // D4
+          { beat: 0.5, freq: 369.99, dur: 1.6, scoop: true }, // F#4
+          { beat: 2.5, freq: 493.88, dur: 1.2 },              // B4
         ],
         [
-          { beat: 0.0, freq: 329.63, dur: 0.5, scoop: true }, // E4
-          { beat: swing, freq: 392.0, dur: 0.38 },            // G4
-          { beat: 1.0, freq: 523.25, dur: 0.84 },             // C5
+          { beat: 0.5, freq: 523.25, dur: 1.5, scoop: true }, // C5
+          { beat: 2.5, freq: 392.0, dur: 1.2 },               // G4
         ],
         [
-          { beat: 0.0, freq: 493.88, dur: 0.82, scoop: true }, // B4
-          { beat: 1.0, freq: 415.3, dur: 0.52 },              // G#4
-          { beat: 1 + swing, freq: 329.63, dur: 0.38 },       // E4
+          { beat: 0.5, freq: 440.0, dur: 1.4, scoop: true },  // A4
+          { beat: 2.5, freq: 523.25, dur: 1.2 },              // C5
         ],
         [
-          { beat: 0.0, freq: 440.0, dur: 0.78, scoop: true }, // A4
-          { beat: 1.0, freq: 523.25, dur: 0.52 },             // C5
-          { beat: 1 + swing, freq: 587.33, dur: 0.36 },       // D5
+          { beat: 0.5, freq: 466.16, dur: 1.5, scoop: true }, // Bb4 / color over Cm
+          { beat: 2.5, freq: 392.0, dur: 1.2 },               // G4
         ],
         [
-          { beat: 0.0, freq: 493.88, dur: 0.85, scoop: true }, // B4
-          { beat: 1.0, freq: 392.0, dur: 0.82 },              // G4
+          { beat: 0.5, freq: 349.23, dur: 1.4, scoop: true }, // F4
+          { beat: 2.25, freq: 392.0, dur: 1.5 },              // G4
         ],
       ];
 
@@ -802,7 +795,7 @@ class SoundManager {
           saxNote.freq,
           barStart + saxNote.beat * beatSec,
           saxNote.dur * beatSec,
-          0.105,
+          0.055,
           saxNote.scoop
         );
       }
@@ -813,9 +806,9 @@ class SoundManager {
     if (this.musicTimer !== null || !loadSave().options.music || this.isBackgrounded) return;
     if (!this.ctx) return;
 
-    const BPM = 112;
+    const BPM = 68;
     const BEAT_SEC = 60 / BPM;
-    const BAR_SEC = BEAT_SEC * 2; // 2/4 upbeat arcade time signature
+    const BAR_SEC = BEAT_SEC * 4; // 4/4 calm Zen lofi time signature
 
     this.musicGain = this.ctx.createGain();
     this.musicGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
