@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../constants';
+import { CAT_CATALOG, CatColor, GAME_HEIGHT, GAME_WIDTH } from '../constants';
 import { createGlossyButton, drawGridBackground, drawHudPanel } from '../kawaiiArtwork';
 import { sound } from '../audio';
 import { loadSave, writeSave } from '../storage';
@@ -26,6 +26,7 @@ type SpecialKind = 'none' | 'lineH' | 'lineV' | 'bomb' | 'prism';
 interface GemTile {
   color: GemKey;
   special: SpecialKind;
+  rescuedCat?: CatColor;
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Image;
   badge: Phaser.GameObjects.Graphics | null;
@@ -38,6 +39,8 @@ interface RoundConfig {
   targetScore: number;
   iceTiles: number;
   crates: number;
+  featuredCat: CatColor;
+  catGoal: number;
 }
 
 function getRoundConfig(round: number): RoundConfig {
@@ -46,7 +49,9 @@ function getRoundConfig(round: number): RoundConfig {
   const targetScore = 1100 + (round - 1) * 750;
   const iceTiles = round >= 2 ? Math.min(18, 4 + (round - 2) * 3) : 0;
   const crates = round >= 4 ? Math.min(8, (round - 3) * 2) : 0;
-  return { round, gemCount, moves, targetScore, iceTiles, crates };
+  const featuredCat = CAT_CATALOG[(round - 1) % CAT_CATALOG.length].id;
+  const catGoal = Math.min(4, 2 + Math.floor((round - 1) / 2));
+  return { round, gemCount, moves, targetScore, iceTiles, crates, featuredCat, catGoal };
 }
 
 export class GemCrushScene extends Phaser.Scene {
@@ -64,6 +69,8 @@ export class GemCrushScene extends Phaser.Scene {
   private movesLeft = 18;
   private iceLeft = 0;
   private cratesLeft = 0;
+  private rescuedCount = 0;
+  private rescuedList: CatColor[] = [];
   private busy = false;
   private ended = false;
   private selectedCell: { r: number; c: number } | null = null;
@@ -88,6 +95,8 @@ export class GemCrushScene extends Phaser.Scene {
     this.cfg = getRoundConfig(this.round);
     this.score = 0;
     this.movesLeft = this.cfg.moves;
+    this.rescuedCount = 0;
+    this.rescuedList = [];
     this.busy = false;
     this.ended = false;
     this.selectedCell = null;
@@ -129,6 +138,10 @@ export class GemCrushScene extends Phaser.Scene {
         strokeThickness: 5,
       })
       .setOrigin(0.5);
+
+    this.add
+      .image(118, 44, `cat_${this.cfg.featuredCat}_sticker`)
+      .setDisplaySize(30, 30);
 
     this.movesText = this.add
       .text(GAME_WIDTH - 26, 32, `Mov: ${this.movesLeft}`, {
@@ -178,7 +191,7 @@ export class GemCrushScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         BOARD_Y + ROWS * CELL + 74,
-        '4 en línea = Rayo  •  T / L = Bomba 3×3  •  5 = Prisma\n¡Intercambia 2 especiales para un Súper Combo!',
+        '4 en línea = Rayo  •  T/L = Bomba  •  5 = Prisma\n¡Baja los gatitos hasta la fila inferior para coleccionarlos!',
         {
           fontFamily: FONT_FAMILY,
           fontSize: '12px',
@@ -269,11 +282,41 @@ export class GemCrushScene extends Phaser.Scene {
       }
     }
 
+    // Place 1 initial Cat Rescue Tile in the upper rows
+    const catCol = Phaser.Math.Between(1, COLS - 2);
+    if (!this.crateGrid[1][catCol]) {
+      const existing = this.grid[1][catCol];
+      existing?.container.destroy();
+      this.grid[1][catCol] = this.createCatRescueTile(1, catCol, this.pickCollectibleCat());
+    }
+
     if (!this.findAnyValidMove()) {
       this.shuffleBoard();
     }
     this.redrawObstacles();
     this.updateHud();
+  }
+
+  private pickCollectibleCat(): CatColor {
+    if (this.rescuedCount === 0) return this.cfg.featuredCat;
+    return Phaser.Utils.Array.GetRandom(CAT_CATALOG).id;
+  }
+
+  private createCatRescueTile(r: number, c: number, catId: CatColor, startYOffset = 0): GemTile {
+    const { x, y } = this.cellCenter(r, c);
+    const container = this.add.container(x, y + startYOffset);
+    const badge = this.add.graphics();
+    badge.fillStyle(0xffeaf4, 0.96);
+    badge.lineStyle(3, 0xff5c8d, 1);
+    badge.fillCircle(0, 0, 21);
+    badge.strokeCircle(0, 0, 21);
+    container.add(badge);
+
+    const sprite = this.add.image(0, 0, `cat_${catId}_sticker`).setDisplaySize(34, 34);
+    container.add(sprite);
+
+    this.gemsLayer.add(container);
+    return { color: 'gem_diamond', special: 'none', rescuedCat: catId, container, sprite, badge };
   }
 
   private createGemTile(r: number, c: number, color: GemKey, special: SpecialKind, startYOffset = 0): GemTile {
@@ -355,10 +398,10 @@ export class GemCrushScene extends Phaser.Scene {
   private updateHud(): void {
     this.scoreText.setText(`Puntos: ${this.score} / ${this.cfg.targetScore}`);
     this.movesText.setText(`Mov: ${this.movesLeft}`);
-    const parts: string[] = [];
+    const parts: string[] = [`🐱 ${this.rescuedCount}/${this.cfg.catGoal}`];
     if (this.iceLeft > 0) parts.push(`❄️ ${this.iceLeft}`);
     if (this.cratesLeft > 0) parts.push(`📦 ${this.cratesLeft}`);
-    this.goalText.setText(parts.length > 0 ? parts.join('  ') : '¡Alcanza la meta!');
+    this.goalText.setText(parts.join('  '));
   }
 
   private setupInput(): void {
@@ -457,7 +500,11 @@ export class GemCrushScene extends Phaser.Scene {
     }
 
     const matches = this.findMatches();
-    if (matches.cells.length === 0) {
+    const rescuedOnSwap =
+      (r1 === ROWS - 1 && this.grid[r1][c1]?.rescuedCat) ||
+      (r2 === ROWS - 1 && this.grid[r2][c2]?.rescuedCat);
+
+    if (matches.cells.length === 0 && !rescuedOnSwap) {
       // Invalid swap -> bounce back
       sound.playLock();
       await this.animateSwap(r1, c1, r2, c2);
@@ -467,7 +514,9 @@ export class GemCrushScene extends Phaser.Scene {
 
     this.movesLeft--;
     this.updateHud();
-    await this.resolveMatches(matches, { r: r2, c: c2 }, 1);
+    if (matches.cells.length > 0) {
+      await this.resolveMatches(matches, { r: r2, c: c2 }, 1);
+    }
     await this.collapseAndCascade(2);
     this.afterMoveCheck();
   }
@@ -508,12 +557,12 @@ export class GemCrushScene extends Phaser.Scene {
       let c = 0;
       while (c < COLS) {
         const g = this.grid[r][c];
-        if (!g || g.special === 'prism') {
+        if (!g || g.special === 'prism' || g.rescuedCat) {
           c++;
           continue;
         }
         let end = c + 1;
-        while (end < COLS && this.grid[r][end]?.color === g.color && this.grid[r][end]?.special !== 'prism') {
+        while (end < COLS && this.grid[r][end]?.color === g.color && this.grid[r][end]?.special !== 'prism' && !this.grid[r][end]?.rescuedCat) {
           end++;
         }
         if (end - c >= 3) {
@@ -529,12 +578,12 @@ export class GemCrushScene extends Phaser.Scene {
       let r = 0;
       while (r < ROWS) {
         const g = this.grid[r][c];
-        if (!g || g.special === 'prism') {
+        if (!g || g.special === 'prism' || g.rescuedCat) {
           r++;
           continue;
         }
         let end = r + 1;
-        while (end < ROWS && this.grid[end][c]?.color === g.color && this.grid[end][c]?.special !== 'prism') {
+        while (end < ROWS && this.grid[end][c]?.color === g.color && this.grid[end][c]?.special !== 'prism' && !this.grid[end][c]?.rescuedCat) {
           end++;
         }
         if (end - r >= 3) {
@@ -706,6 +755,7 @@ export class GemCrushScene extends Phaser.Scene {
 
       const tile = this.grid[r][c];
       if (!tile) continue;
+      if (tile.rescuedCat) continue;
 
       if (tile.special === 'lineH') {
         this.drawLaserBeam(r, c, true);
@@ -820,6 +870,25 @@ export class GemCrushScene extends Phaser.Scene {
       await Promise.all(tweens);
     }
 
+    // Rescue any Cat Tiles that reached the bottom row!
+    let rescuedNow = false;
+    for (let c = 0; c < COLS; c++) {
+      const bottom = this.grid[ROWS - 1][c];
+      if (bottom?.rescuedCat) {
+        this.rescueCatAt(ROWS - 1, c, bottom);
+        rescuedNow = true;
+      }
+    }
+
+    // Keep spawning cat rescue tiles if more are needed for this round
+    this.ensureCatTilesOnBoard();
+
+    if (rescuedNow) {
+      await this.waitMs(220);
+      await this.collapseAndCascade(chain);
+      return;
+    }
+
     const nextMatches = this.findMatches();
     if (nextMatches.cells.length > 0) {
       await this.resolveMatches(nextMatches, null, chain);
@@ -827,9 +896,68 @@ export class GemCrushScene extends Phaser.Scene {
     }
   }
 
+  private countCatsOnBoard(): number {
+    let n = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (this.grid[r][c]?.rescuedCat) n++;
+      }
+    }
+    return n;
+  }
+
+  private ensureCatTilesOnBoard(): void {
+    const onBoard = this.countCatsOnBoard();
+    if (this.rescuedCount + onBoard >= this.cfg.catGoal || onBoard >= 2) return;
+
+    const candidates: number[] = [];
+    for (let c = 0; c < COLS; c++) {
+      if (!this.crateGrid[0][c] && !this.grid[0][c]?.rescuedCat) candidates.push(c);
+    }
+    if (candidates.length === 0) return;
+
+    const col = Phaser.Utils.Array.GetRandom(candidates);
+    const old = this.grid[0][col];
+    old?.container.destroy();
+    const catTile = this.createCatRescueTile(0, col, this.pickCollectibleCat(), -40);
+    this.grid[0][col] = catTile;
+    const dest = this.cellCenter(0, col);
+    this.tweens.add({ targets: catTile.container, y: dest.y, duration: 240, ease: 'Bounce.easeOut' });
+  }
+
+  private rescueCatAt(r: number, c: number, tile: GemTile): void {
+    const catId = tile.rescuedCat;
+    if (!catId) return;
+    this.grid[r][c] = null;
+    this.rescuedCount++;
+    this.rescuedList.push(catId);
+    this.score += 180;
+
+    const save = loadSave();
+    save.collectedCats[catId] = (save.collectedCats[catId] ?? 0) + 1;
+    writeSave(save);
+
+    sound.playMeowPop(3);
+    this.showComboBanner('¡GATO COLECCIONADO!');
+    this.spawnGemBurst(tile.container.x, tile.container.y);
+
+    this.tweens.add({
+      targets: tile.container,
+      x: 118,
+      y: 44,
+      scale: 0.7,
+      alpha: 0,
+      duration: 520,
+      ease: 'Back.easeIn',
+      onComplete: () => tile.container.destroy(),
+    });
+    this.updateHud();
+  }
+
   private afterMoveCheck(): void {
     const clearedObstacles = this.iceLeft === 0 && this.cratesLeft === 0;
-    if (this.score >= this.cfg.targetScore && clearedObstacles) {
+    const catsDone = this.rescuedCount >= this.cfg.catGoal;
+    if (this.score >= this.cfg.targetScore && clearedObstacles && catsDone) {
       this.endRound(true);
       return;
     }
@@ -978,6 +1106,11 @@ export class GemCrushScene extends Phaser.Scene {
       sound.playVictory();
       const save = loadSave();
       save.pawsCurrency += reward;
+      // Bonus featured cat if somehow not collected during the round
+      if (!this.rescuedList.includes(this.cfg.featuredCat)) {
+        save.collectedCats[this.cfg.featuredCat] = (save.collectedCats[this.cfg.featuredCat] ?? 0) + 1;
+        this.rescuedList.push(this.cfg.featuredCat);
+      }
       writeSave(save);
     } else {
       sound.playGameOver();
@@ -1006,7 +1139,9 @@ export class GemCrushScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT / 2 - 28,
-        won ? `Puntos: ${this.score}\nRecompensa: +${reward} 🐾` : `Puntos: ${this.score} / ${this.cfg.targetScore}\n¡Inténtalo de nuevo!`,
+        won
+          ? `Puntos: ${this.score}  •  +${reward} 🐾\nGatos coleccionados: ${this.rescuedList.length}`
+          : `Puntos: ${this.score} / ${this.cfg.targetScore}\nGatos: ${this.rescuedCount} / ${this.cfg.catGoal}`,
         {
           fontFamily: FONT_FAMILY,
           fontSize: '19px',
