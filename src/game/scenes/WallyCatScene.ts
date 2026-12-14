@@ -108,6 +108,7 @@ export class WallyCatScene extends Phaser.Scene {
   private worldContainer!: Phaser.GameObjects.Container;
   private hudContainer!: Phaser.GameObjects.Container;
   private exitFullscreenBtn!: Phaser.GameObjects.Container;
+  private fsZoomBtn!: Phaser.GameObjects.Container;
   private viewMask?: Phaser.Display.Masks.GeometryMask;
   private targets: HiddenTarget[] = [];
   private foundCount = 0;
@@ -119,10 +120,12 @@ export class WallyCatScene extends Phaser.Scene {
   private lastX = 0;
   private lastY = 0;
   private panVx = 0;
+  private lastPinchDist = 0;
 
   private progressText!: Phaser.GameObjects.Text;
   private statusText!: Phaser.GameObjects.Text;
   private zoomBtnLabel?: Phaser.GameObjects.Text;
+  private fsZoomBtnLabel?: Phaser.GameObjects.Text;
 
   constructor() {
     super('WallyCatScene');
@@ -344,7 +347,7 @@ export class WallyCatScene extends Phaser.Scene {
       bottomPanel,
     ]);
 
-    // Floating restore button shown only in fullscreen mode
+    // Floating restore & zoom buttons shown only in fullscreen mode
     this.exitFullscreenBtn = createGlossyButton(this, {
       x: GAME_WIDTH - 54,
       y: 26,
@@ -362,6 +365,27 @@ export class WallyCatScene extends Phaser.Scene {
       .setDepth(1005)
       .setAlpha(0.85)
       .setVisible(false);
+
+    this.fsZoomBtn = createGlossyButton(this, {
+      x: GAME_WIDTH - 134,
+      y: 26,
+      width: 62,
+      height: 30,
+      label: '1.0×',
+      fillColor: 0x4fc3ff,
+      topHighlight: 0xb8ebff,
+      fontSize: 12,
+      onClick: () => {
+        sound.playClick();
+        this.toggleZoom();
+      },
+    })
+      .setDepth(1005)
+      .setAlpha(0.88)
+      .setVisible(false);
+    this.fsZoomBtnLabel = this.fsZoomBtn.list.find(
+      (c): c is Phaser.GameObjects.Text => c instanceof Phaser.GameObjects.Text,
+    );
   }
 
   private spawnHiddenTargets(): void {
@@ -453,11 +477,35 @@ export class WallyCatScene extends Phaser.Scene {
   }
 
   private setupPanInput(): void {
+    // Enable second pointer for mobile pinch-to-zoom
+    if (this.input.manager.pointersTotal < 2) {
+      this.input.addPointer(1);
+    }
+    this.lastPinchDist = 0;
+
+    const isFloatingButton = (currentlyOver: Phaser.GameObjects.GameObject[]): boolean =>
+      this.isFullscreen &&
+      currentlyOver.some(
+        (obj) =>
+          obj === this.exitFullscreenBtn ||
+          this.exitFullscreenBtn.list.includes(obj) ||
+          obj === this.fsZoomBtn ||
+          this.fsZoomBtn.list.includes(obj),
+      );
+
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
       if (!this.isFullscreen && (pointer.worldY < TOP_BAR_H || pointer.worldY > GAME_HEIGHT - BOTTOM_BAR_H)) return;
-      if (this.isFullscreen && currentlyOver.some((obj) => obj === this.exitFullscreenBtn || this.exitFullscreenBtn.list.includes(obj))) {
+      if (isFloatingButton(currentlyOver)) return;
+
+      const p1 = this.input.pointer1;
+      const p2 = this.input.pointer2;
+      if (p1.isDown && p2.isDown) {
+        this.isDragging = false;
+        this.dragMoved = true;
+        this.lastPinchDist = Math.hypot(p2.worldX - p1.worldX, p2.worldY - p1.worldY);
         return;
       }
+
       this.isDragging = true;
       this.dragMoved = false;
       this.lastX = pointer.worldX;
@@ -466,6 +514,20 @@ export class WallyCatScene extends Phaser.Scene {
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      const p1 = this.input.pointer1;
+      const p2 = this.input.pointer2;
+      if (p1.isDown && p2.isDown) {
+        const dist = Math.hypot(p2.worldX - p1.worldX, p2.worldY - p1.worldY);
+        if (this.lastPinchDist > 10 && dist > 10) {
+          const midX = (p1.worldX + p2.worldX) / 2;
+          const midY = (p1.worldY + p2.worldY) / 2;
+          this.setZoom(this.zoomLevel * (dist / this.lastPinchDist), midX, midY);
+        }
+        this.lastPinchDist = dist;
+        this.dragMoved = true;
+        return;
+      }
+
       if (!this.isDragging || !pointer.isDown) return;
       const dx = pointer.worldX - this.lastX;
       const dy = pointer.worldY - this.lastY;
@@ -477,7 +539,15 @@ export class WallyCatScene extends Phaser.Scene {
     });
 
     this.input.on('pointerup', () => {
+      this.lastPinchDist = 0;
       this.isDragging = false;
+    });
+
+    // Desktop mouse-wheel zoom centered on cursor
+    this.input.on('wheel', (pointer: Phaser.Input.Pointer, _objs: unknown, _dx: number, dy: number) => {
+      if (!this.isFullscreen && (pointer.worldY < TOP_BAR_H || pointer.worldY > GAME_HEIGHT - BOTTOM_BAR_H)) return;
+      const factor = dy < 0 ? 1.16 : 1 / 1.16;
+      this.setZoom(this.zoomLevel * factor, pointer.worldX, pointer.worldY);
     });
   }
 
@@ -490,6 +560,7 @@ export class WallyCatScene extends Phaser.Scene {
     this.isFullscreen = !this.isFullscreen;
     this.hudContainer.setVisible(!this.isFullscreen);
     this.exitFullscreenBtn.setVisible(this.isFullscreen);
+    this.fsZoomBtn.setVisible(this.isFullscreen);
     if (this.isFullscreen) {
       this.worldContainer.clearMask(false);
     } else if (this.viewMask) {
@@ -506,21 +577,27 @@ export class WallyCatScene extends Phaser.Scene {
   }
 
   private toggleZoom(): void {
-    const oldScale = this.getEffectiveScale();
+    const steps = [1.0, 1.8, 2.6, 3.5];
+    const next = steps.find((s) => s > this.zoomLevel + 0.15) ?? 1.0;
     const vp = this.getViewport();
-    const centerWorldX = (GAME_WIDTH / 2 - this.worldContainer.x) / oldScale;
-    const centerWorldY = (vp.top + vp.height / 2 - this.worldContainer.y) / oldScale;
+    this.setZoom(next, GAME_WIDTH / 2, vp.top + vp.height / 2);
+  }
 
-    this.zoomLevel = this.zoomLevel < 1.3 ? 1.8 : 1.0;
+  private setZoom(nextZoom: number, focusX: number, focusY: number): void {
+    const clamped = Phaser.Math.Clamp(nextZoom, 1.0, 3.6);
+    const oldScale = this.getEffectiveScale();
+    const worldX = (focusX - this.worldContainer.x) / oldScale;
+    const worldY = (focusY - this.worldContainer.y) / oldScale;
+
+    this.zoomLevel = clamped;
     const newScale = this.getEffectiveScale();
     this.worldContainer.setScale(newScale);
-    if (this.zoomBtnLabel) {
-      this.zoomBtnLabel.setText(this.zoomLevel > 1.2 ? '1.8×' : '1.0×');
-    }
-    this.setWorldPos(
-      GAME_WIDTH / 2 - centerWorldX * newScale,
-      vp.top + vp.height / 2 - centerWorldY * newScale,
-    );
+
+    const label = `${this.zoomLevel.toFixed(1)}×`;
+    this.zoomBtnLabel?.setText(label);
+    this.fsZoomBtnLabel?.setText(label);
+
+    this.setWorldPos(focusX - worldX * newScale, focusY - worldY * newScale);
   }
 
   private setWorldPos(x: number, y: number): void {
