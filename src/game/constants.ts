@@ -53,8 +53,6 @@ export type CatColor =
   | 'piloto'
   | 'hada'
   | 'brujita'
-  | 'diablillo'
-  | 'angel'
   | 'zombie'
   | 'cyberpunk'
   | 'princesa_pop'
@@ -126,14 +124,12 @@ export const CAT_CATALOG: CatSpecies[] = [
   { id: 'piloto', name: 'Piloto', hex: 0xe8a555, index: 48, isBasic: false },
   { id: 'hada', name: 'Hada', hex: 0xd9c2ef, index: 49, isBasic: false },
   { id: 'brujita', name: 'Brujita', hex: 0x794399, index: 50, isBasic: false },
-  { id: 'diablillo', name: 'Diablillo', hex: 0xcb3545, index: 51, isBasic: false },
-  { id: 'angel', name: 'Ángel', hex: 0x90e0ef, index: 52, isBasic: false },
-  { id: 'zombie', name: 'Zombie', hex: 0xaddcbd, index: 53, isBasic: false },
-  { id: 'cyberpunk', name: 'Cyberpunk', hex: 0x00d2ff, index: 54, isBasic: false },
-  { id: 'princesa_pop', name: 'Princesa Pop', hex: 0xfd83be, index: 55, isBasic: false },
-  { id: 'vikingo', name: 'Vikingo', hex: 0xe7b77e, index: 56, isBasic: false },
-  { id: 'sushi_chef', name: 'Sushi Chef', hex: 0xf8a354, index: 57, isBasic: false },
-  { id: 'dragon', name: 'Dragón', hex: 0xf16333, index: 58, isBasic: false },
+  { id: 'zombie', name: 'Zombie', hex: 0xaddcbd, index: 51, isBasic: false },
+  { id: 'cyberpunk', name: 'Cyberpunk', hex: 0x00d2ff, index: 52, isBasic: false },
+  { id: 'princesa_pop', name: 'Princesa Pop', hex: 0xfd83be, index: 53, isBasic: false },
+  { id: 'vikingo', name: 'Vikingo', hex: 0xe7b77e, index: 54, isBasic: false },
+  { id: 'sushi_chef', name: 'Sushi Chef', hex: 0xf8a354, index: 55, isBasic: false },
+  { id: 'dragon', name: 'Dragón', hex: 0xf16333, index: 56, isBasic: false },
 ];
 
 export const CAT_IDS: CatColor[] = CAT_CATALOG.map((c) => c.id);

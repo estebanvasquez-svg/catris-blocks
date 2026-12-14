@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CAT_CATALOG, CatColor, GAME_HEIGHT, GAME_WIDTH } from '../constants';
+import { CAT_MAP, CatColor, GAME_HEIGHT, GAME_WIDTH } from '../constants';
 import { createGlossyButton, drawHudPanel } from '../kawaiiArtwork';
 import { sound } from '../audio';
 import { loadSave, writeSave } from '../storage';
@@ -29,6 +29,19 @@ const WALLY_LEVEL_NAMES: string[] = [
   'Parque Jurásico', 'Escuela de Música', 'Lavandería Mágica', 'Festival Globos',
 ];
 
+// Exclusive thematic cat for each of the 52 levels (no angel/demon levels)
+const LEVEL_CAT_IDS: CatColor[] = [
+  'chef', 'mago', 'astronauta', 'pirata', 'hada', 'sushi_chef', 'cyberpunk', 'rey',
+  'payaso', 'detective', 'sirena', 'vikingo', 'caballero', 'piloto', 'aguamarina', 'menta_chocolate',
+  'princesa_pop', 'rockstar', 'vaquero', 'medico', 'bombero', 'robot', 'sushi_chef', 'arcoiris',
+  'galaxia', 'cyberpunk', 'sirena', 'unicornio', 'calico', 'siames', 'carey', 'amarillo_neon',
+  'cafe_con_leche', 'pink', 'menta', 'fucsia', 'orange', 'samurai', 'caballero', 'sirena',
+  'hada', 'rey', 'dragon', 'detective', 'pirata', 'robot', 'rockstar', 'princesa_pop',
+  'dragon', 'rockstar', 'brujita', 'unicornio',
+];
+
+const COPIES_PER_ITEM = 3;
+
 const HIDDEN_OBJECTS: Array<{ key: string; label: string }> = [
   { key: 'obj_croissant', label: 'Croissant' },
   { key: 'obj_rolling_pin', label: 'Rodillo' },
@@ -40,17 +53,24 @@ const HIDDEN_OBJECTS: Array<{ key: string; label: string }> = [
   { key: 'obj_muffin', label: 'Muffin' },
 ];
 
-// 22 curated hiding spots distributed across shelves, crowds, stairs, balconies & tables
+// 30 curated hiding spots distributed across shelves, crowds, stairs, balconies & tables
 const HIDING_SPOTS: Array<{ nx: number; ny: number }> = [
-  { nx: 0.055, ny: 0.24 }, { nx: 0.14, ny: 0.42 }, { nx: 0.08, ny: 0.68 },
-  { nx: 0.16, ny: 0.87 },  { nx: 0.26, ny: 0.21 }, { nx: 0.29, ny: 0.52 },
-  { nx: 0.25, ny: 0.76 },  { nx: 0.36, ny: 0.37 }, { nx: 0.41, ny: 0.17 },
-  { nx: 0.44, ny: 0.64 },  { nx: 0.48, ny: 0.86 }, { nx: 0.54, ny: 0.32 },
-  { nx: 0.58, ny: 0.55 },  { nx: 0.63, ny: 0.18 }, { nx: 0.66, ny: 0.74 },
-  { nx: 0.72, ny: 0.44 },  { nx: 0.74, ny: 0.89 }, { nx: 0.80, ny: 0.25 },
-  { nx: 0.83, ny: 0.62 },  { nx: 0.88, ny: 0.42 }, { nx: 0.92, ny: 0.78 },
-  { nx: 0.95, ny: 0.22 },
+  { nx: 0.05, ny: 0.14 }, { nx: 0.06, ny: 0.36 }, { nx: 0.07, ny: 0.62 }, { nx: 0.06, ny: 0.86 },
+  { nx: 0.14, ny: 0.22 }, { nx: 0.15, ny: 0.48 }, { nx: 0.16, ny: 0.75 }, { nx: 0.22, ny: 0.90 },
+  { nx: 0.24, ny: 0.15 }, { nx: 0.27, ny: 0.37 }, { nx: 0.28, ny: 0.61 }, { nx: 0.34, ny: 0.24 },
+  { nx: 0.35, ny: 0.50 }, { nx: 0.36, ny: 0.80 }, { nx: 0.42, ny: 0.14 }, { nx: 0.44, ny: 0.41 },
+  { nx: 0.46, ny: 0.67 }, { nx: 0.49, ny: 0.89 }, { nx: 0.54, ny: 0.27 }, { nx: 0.57, ny: 0.54 },
+  { nx: 0.62, ny: 0.16 }, { nx: 0.64, ny: 0.40 }, { nx: 0.66, ny: 0.73 }, { nx: 0.72, ny: 0.25 },
+  { nx: 0.73, ny: 0.56 }, { nx: 0.75, ny: 0.87 }, { nx: 0.82, ny: 0.20 }, { nx: 0.84, ny: 0.46 },
+  { nx: 0.86, ny: 0.76 }, { nx: 0.94, ny: 0.30 },
 ];
+
+interface TrayGroup {
+  foundCount: number;
+  totalCount: number;
+  trayIcon: Phaser.GameObjects.Image;
+  trayBadge: Phaser.GameObjects.Text;
+}
 
 interface HiddenTarget {
   id: string;
@@ -58,8 +78,7 @@ interface HiddenTarget {
   catId?: CatColor;
   label: string;
   sprite: Phaser.GameObjects.Image;
-  trayIcon: Phaser.GameObjects.Image;
-  trayCheck: Phaser.GameObjects.Text;
+  group: TrayGroup;
   found: boolean;
 }
 
@@ -187,7 +206,7 @@ export class WallyCatScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.progressText = this.add
-      .text(18, 54, 'Encontrados: 0 / 10', {
+      .text(18, 54, 'Encontrados: 0 / 24', {
         fontFamily: FONT_FAMILY,
         fontSize: '13px',
         fontStyle: 'bold',
@@ -195,8 +214,10 @@ export class WallyCatScene extends Phaser.Scene {
       })
       .setOrigin(0, 0.5);
 
+    const levelCatId = LEVEL_CAT_IDS[this.level - 1] ?? 'chef';
+    const levelCatName = CAT_MAP[levelCatId]?.name ?? 'Chef';
     this.statusText = this.add
-      .text(GAME_WIDTH / 2, 75, 'Desliza para buscar 3 gatos + 7 objetos', {
+      .text(GAME_WIDTH / 2, 75, `Busca 3× Gato ${levelCatName} y 3× cada objeto`, {
         fontFamily: FONT_FAMILY,
         fontSize: '11px',
         fontStyle: 'bold',
@@ -289,78 +310,89 @@ export class WallyCatScene extends Phaser.Scene {
   }
 
   private spawnHiddenTargets(): void {
-    const spots = Phaser.Utils.Array.Shuffle([...HIDING_SPOTS]).slice(0, 10);
-    const pickedCats = Phaser.Utils.Array.Shuffle([...CAT_CATALOG]).slice(0, 3);
+    const levelCatId = LEVEL_CAT_IDS[this.level - 1] ?? 'chef';
+    const levelCat = CAT_MAP[levelCatId] ?? CAT_MAP.chef;
     const pickedObjs = Phaser.Utils.Array.Shuffle([...HIDDEN_OBJECTS]).slice(0, 7);
 
-    const items: Array<{ worldTex: string; trayTex: string; isCat: boolean; catId?: CatColor; label: string }> = [
-      ...pickedCats.map((c) => ({
-        worldTex: `cat_${c.id}`,
-        trayTex: `cat_${c.id}_sticker`,
+    const groups: Array<{ worldTex: string; trayTex: string; isCat: boolean; catId?: CatColor; label: string }> = [
+      {
+        worldTex: `cat_${levelCat.id}`,
+        trayTex: `cat_${levelCat.id}_sticker`,
         isCat: true,
-        catId: c.id,
-        label: c.name,
-      })),
+        catId: levelCat.id,
+        label: levelCat.name,
+      },
       ...pickedObjs.map((o) => ({ worldTex: o.key, trayTex: o.key, isCat: false, label: o.label })),
     ];
 
-    items.forEach((item, idx) => {
-      const spot = spots[idx];
-      const wx = Math.round(spot.nx * WORLD_WIDTH);
-      const wy = Math.round(Phaser.Math.Clamp(spot.ny * WORLD_HEIGHT, 36, WORLD_HEIGHT - 36));
+    const totalNeeded = groups.length * COPIES_PER_ITEM;
+    const spots = Phaser.Utils.Array.Shuffle([...HIDING_SPOTS]).slice(0, totalNeeded);
+    let spotIdx = 0;
 
-      // Small camouflaged size, no white sticker halo, warm illustration tint so they blend naturally
-      const targetSize = item.isCat ? 23 : 20;
-      const sprite = this.add
-        .image(wx, wy, item.worldTex)
-        .setDisplaySize(targetSize, targetSize)
-        .setAngle(Phaser.Math.Between(-22, 22))
-        .setTint(0xf3dfc6)
-        .setAlpha(0.9)
-        .setInteractive({ useHandCursor: true, pixelPerfect: false })
-        .setDepth(40);
-      this.worldContainer.add(sprite);
-
-      // Tray slot (10 slots evenly spaced across 420px)
-      const tx = 36 + idx * 42;
+    groups.forEach((item, groupIdx) => {
+      // Tray slot (8 slots evenly spaced across 450px: 1 exclusive cat + 7 bakery objects)
+      const tx = 39 + groupIdx * 53;
       const ty = GAME_HEIGHT - 44;
-      const ring = this.add.circle(tx, ty, 17, item.isCat ? 0xff5c8d : 0x624485, 0.45);
-      if (item.isCat) ring.setStrokeStyle(2, 0xffd1e6);
+      const ring = this.add.circle(tx, ty, 20, item.isCat ? 0xff5c8d : 0x624485, 0.5);
+      if (item.isCat) ring.setStrokeStyle(2.5, 0xffe066);
 
       const trayIcon = this.add
-        .image(tx, ty, item.trayTex)
-        .setDisplaySize(28, 28);
+        .image(tx, ty - 2, item.trayTex)
+        .setDisplaySize(30, 30);
 
-      const trayCheck = this.add
-        .text(tx + 9, ty + 9, '✓', {
+      const trayBadge = this.add
+        .text(tx + 12, ty + 12, `0/${COPIES_PER_ITEM}`, {
           fontFamily: FONT_FAMILY,
-          fontSize: '14px',
+          fontSize: '10.5px',
           fontStyle: 'bold',
-          color: '#56ff9f',
+          color: '#ffe066',
           stroke: '#162447',
-          strokeThickness: 4,
+          strokeThickness: 3,
         })
-        .setOrigin(0.5)
-        .setVisible(false);
+        .setOrigin(0.5);
 
-      this.hudContainer.add([ring, trayIcon, trayCheck]);
+      this.hudContainer.add([ring, trayIcon, trayBadge]);
 
-      const entry: HiddenTarget = {
-        id: `${idx}`,
-        isCat: item.isCat,
-        catId: item.catId,
-        label: item.label,
-        sprite,
+      const group: TrayGroup = {
+        foundCount: 0,
+        totalCount: COPIES_PER_ITEM,
         trayIcon,
-        trayCheck,
-        found: false,
+        trayBadge,
       };
 
-      sprite.on('pointerdown', () => {
-        if (!this.dragMoved) this.onTargetFound(entry);
-      });
+      // Hide 3 camouflaged copies of each tray item across the scene
+      for (let copy = 0; copy < COPIES_PER_ITEM; copy++) {
+        const spot = spots[spotIdx++];
+        const wx = Math.round(spot.nx * WORLD_WIDTH);
+        const wy = Math.round(Phaser.Math.Clamp(spot.ny * WORLD_HEIGHT, 36, WORLD_HEIGHT - 36));
 
-      this.targets.push(entry);
+        const targetSize = item.isCat ? 23 : 20;
+        const sprite = this.add
+          .image(wx, wy, item.worldTex)
+          .setDisplaySize(targetSize, targetSize)
+          .setAngle(Phaser.Math.Between(-24, 24))
+          .setTint(0xf3dfc6)
+          .setAlpha(0.9)
+          .setInteractive({ useHandCursor: true, pixelPerfect: false })
+          .setDepth(40);
+        this.worldContainer.add(sprite);
+
+        const entry: HiddenTarget = {
+          id: `${groupIdx}_${copy}`,
+          isCat: item.isCat,
+          catId: item.catId,
+          label: item.label,
+          sprite,
+          group,
+          found: false,
+        };
+
+        sprite.on('pointerdown', () => {
+          if (!this.dragMoved) this.onTargetFound(entry);
+        });
+
+        this.targets.push(entry);
+      }
     });
   }
 
@@ -483,20 +515,26 @@ export class WallyCatScene extends Phaser.Scene {
     if (entry.found) return;
     entry.found = true;
     this.foundCount++;
+    entry.group.foundCount++;
     sound.unlock();
 
+    const total = this.targets.length;
     if (entry.isCat && entry.catId) {
       sound.playMeowPop(2);
       const save = loadSave();
       save.collectedCats[entry.catId] = (save.collectedCats[entry.catId] ?? 0) + 1;
       writeSave(save);
-      this.statusText.setText(`¡Gato ${entry.label} coleccionado! (${this.foundCount}/10)`);
+      this.statusText.setText(
+        `¡Gato ${entry.label} (${entry.group.foundCount}/${entry.group.totalCount})! Total: ${this.foundCount}/${total}`,
+      );
     } else {
       sound.playRotate();
-      this.statusText.setText(`¡Encontraste: ${entry.label}! (${this.foundCount}/10)`);
+      this.statusText.setText(
+        `¡${entry.label} (${entry.group.foundCount}/${entry.group.totalCount})! Total: ${this.foundCount}/${total}`,
+      );
     }
 
-    this.progressText.setText(`Encontrados: ${this.foundCount} / 10`);
+    this.progressText.setText(`Encontrados: ${this.foundCount} / ${total}`);
 
     const ring = this.add.circle(entry.sprite.x, entry.sprite.y, 18, 0x56ff9f, 0.3).setDepth(75);
     ring.setStrokeStyle(3, 0x56ff9f, 1);
@@ -512,10 +550,14 @@ export class WallyCatScene extends Phaser.Scene {
       },
     });
 
-    entry.trayIcon.setAlpha(0.42);
-    entry.trayCheck.setVisible(true);
+    if (entry.group.foundCount >= entry.group.totalCount) {
+      entry.group.trayIcon.setAlpha(0.42);
+      entry.group.trayBadge.setText('✓').setColor('#56ff9f').setFontSize('14px');
+    } else {
+      entry.group.trayBadge.setText(`${entry.group.foundCount}/${entry.group.totalCount}`);
+    }
 
-    if (this.foundCount >= this.targets.length) {
+    if (this.foundCount >= total) {
       this.time.delayedCall(550, () => this.onLevelComplete());
     }
   }
@@ -526,6 +568,9 @@ export class WallyCatScene extends Phaser.Scene {
     const save = loadSave();
     save.pawsCurrency += reward;
     writeSave(save);
+
+    const levelCatId = LEVEL_CAT_IDS[this.level - 1] ?? 'chef';
+    const levelCatName = CAT_MAP[levelCatId]?.name ?? 'Chef';
 
     this.add
       .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x26143d, 0.58)
@@ -550,7 +595,7 @@ export class WallyCatScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT / 2 - 22,
-        `3 gatos coleccionados + 7 objetos\nRecompensa: +${reward} 🐾`,
+        `3× Gato ${levelCatName} + 21 objetos\nRecompensa: +${reward} 🐾`,
         {
           fontFamily: FONT_FAMILY,
           fontSize: '18px',
