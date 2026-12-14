@@ -6,9 +6,12 @@ import { loadSave, writeSave } from '../storage';
 
 const FONT_FAMILY = 'Fredoka, sans-serif';
 
-// 16:9 panoramic scene scaled to full 800px vertical height -> 1422x800
+// 16:9 panoramic scene internal world dimensions -> 1422x800
 const WORLD_HEIGHT = GAME_HEIGHT;
 const WORLD_WIDTH = Math.round(GAME_HEIGHT * (16 / 9));
+const TOP_BAR_H = 90;
+const BOTTOM_BAR_H = 84;
+const VIEW_HEIGHT = GAME_HEIGHT - TOP_BAR_H - BOTTOM_BAR_H;
 
 const WALLY_LEVEL_NAMES: string[] = [
   'La Panadería', 'La Biblioteca Mágica', 'Estación Espacial', 'Puerto Pirata',
@@ -63,9 +66,13 @@ interface HiddenTarget {
 export class WallyCatScene extends Phaser.Scene {
   private level = 1;
   private worldContainer!: Phaser.GameObjects.Container;
+  private hudContainer!: Phaser.GameObjects.Container;
+  private exitFullscreenBtn!: Phaser.GameObjects.Container;
+  private viewMask?: Phaser.Display.Masks.GeometryMask;
   private targets: HiddenTarget[] = [];
   private foundCount = 0;
   private zoomLevel = 1.0;
+  private isFullscreen = false;
 
   private isDragging = false;
   private dragMoved = false;
@@ -89,6 +96,7 @@ export class WallyCatScene extends Phaser.Scene {
     this.targets = [];
     this.foundCount = 0;
     this.zoomLevel = 1.0;
+    this.isFullscreen = false;
     this.isDragging = false;
     this.dragMoved = false;
     this.panVx = 0;
@@ -113,8 +121,11 @@ export class WallyCatScene extends Phaser.Scene {
   }
 
   private setupSceneWithTexture(bgKey: string): void {
-    const startX = -Math.round((WORLD_WIDTH - GAME_WIDTH) / 2);
-    this.worldContainer = this.add.container(startX, 0);
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1b102c).setDepth(0);
+
+    const { top, baseScale } = this.getViewport();
+    const startX = -Math.round((WORLD_WIDTH * baseScale - GAME_WIDTH) / 2);
+    this.worldContainer = this.add.container(startX, top).setScale(baseScale);
 
     const bg = this.add
       .image(0, 0, bgKey)
@@ -122,67 +133,98 @@ export class WallyCatScene extends Phaser.Scene {
       .setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT);
     this.worldContainer.add(bg);
 
+    const maskShape = this.make.graphics({ x: 0, y: 0 });
+    maskShape.fillStyle(0xffffff);
+    maskShape.fillRect(0, TOP_BAR_H, GAME_WIDTH, VIEW_HEIGHT);
+    this.viewMask = maskShape.createGeometryMask();
+    this.worldContainer.setMask(this.viewMask);
+
+    this.hudContainer = this.add.container(0, 0).setDepth(1000);
     this.buildHud();
     this.spawnHiddenTargets();
     this.setupPanInput();
   }
 
+  private getViewport(): { top: number; height: number; baseScale: number } {
+    if (this.isFullscreen) {
+      return { top: 0, height: GAME_HEIGHT, baseScale: 1 };
+    }
+    return { top: TOP_BAR_H, height: VIEW_HEIGHT, baseScale: VIEW_HEIGHT / WORLD_HEIGHT };
+  }
+
+  private getEffectiveScale(): number {
+    return this.getViewport().baseScale * this.zoomLevel;
+  }
+
   private buildHud(): void {
     const levelTitle = WALLY_LEVEL_NAMES[this.level - 1] ?? `Escena ${this.level}`;
-    drawHudPanel(this, GAME_WIDTH / 2, 46, GAME_WIDTH - 16, 78, 0xff9b35).setDepth(1000);
+    const topPanel = drawHudPanel(this, GAME_WIDTH / 2, 46, GAME_WIDTH - 16, 78, 0xff9b35);
 
-    createGlossyButton(this, {
-      x: 54,
-      y: 36,
-      width: 74,
-      height: 32,
+    const exitBtn = createGlossyButton(this, {
+      x: 48,
+      y: 28,
+      width: 68,
+      height: 28,
       label: '← SALIR',
       fillColor: 0xff6b9e,
       topHighlight: 0xffc4d9,
-      fontSize: 12,
+      fontSize: 11,
       onClick: () => {
         sound.playClick();
         this.scene.start('MinigamesScene');
       },
-    }).setDepth(1001);
+    });
 
-    this.add
-      .text(GAME_WIDTH / 2 + 8, 25, `NIVEL ${this.level}/52 · ${levelTitle}`, {
+    const titleText = this.add
+      .text(GAME_WIDTH / 2 + 24, 24, `NIVEL ${this.level}/52 · ${levelTitle}`, {
         fontFamily: FONT_FAMILY,
-        fontSize: '15px',
+        fontSize: '14px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#2c1847',
         strokeThickness: 4,
       })
-      .setOrigin(0.5)
-      .setDepth(1001);
+      .setOrigin(0.5);
 
     this.progressText = this.add
-      .text(106, 52, 'Encontrados: 0 / 10', {
+      .text(18, 54, 'Encontrados: 0 / 10', {
         fontFamily: FONT_FAMILY,
-        fontSize: '14px',
+        fontSize: '13px',
         fontStyle: 'bold',
         color: '#ffe066',
       })
-      .setOrigin(0, 0.5)
-      .setDepth(1001);
+      .setOrigin(0, 0.5);
 
     this.statusText = this.add
-      .text(GAME_WIDTH / 2, 74, 'Desliza para buscar 3 gatos + 7 objetos', {
+      .text(GAME_WIDTH / 2, 75, 'Desliza para buscar 3 gatos + 7 objetos', {
         fontFamily: FONT_FAMILY,
-        fontSize: '11.5px',
+        fontSize: '11px',
         fontStyle: 'bold',
         color: '#f2e8ff',
       })
-      .setOrigin(0.5)
-      .setDepth(1001);
+      .setOrigin(0.5);
+
+    // Fullscreen toggle button (hides top HUD & bottom tray so nothing overlaps the scene)
+    const fullBtn = createGlossyButton(this, {
+      x: GAME_WIDTH - 178,
+      y: 52,
+      width: 48,
+      height: 28,
+      label: '⛶',
+      fillColor: 0x9c6bff,
+      topHighlight: 0xd9c2ff,
+      fontSize: 15,
+      onClick: () => {
+        sound.playClick();
+        this.toggleFullscreen();
+      },
+    });
 
     // Zoom toggle button
     const zoomBtn = createGlossyButton(this, {
-      x: GAME_WIDTH - 118,
-      y: 48,
-      width: 68,
+      x: GAME_WIDTH - 116,
+      y: 52,
+      width: 62,
       height: 28,
       label: '1.0×',
       fillColor: 0x4fc3ff,
@@ -193,14 +235,13 @@ export class WallyCatScene extends Phaser.Scene {
         this.toggleZoom();
       },
     });
-    zoomBtn.setDepth(1001);
     this.zoomBtnLabel = zoomBtn.list.find((c): c is Phaser.GameObjects.Text => c instanceof Phaser.GameObjects.Text);
 
     // Hint radar button
-    createGlossyButton(this, {
-      x: GAME_WIDTH - 46,
-      y: 48,
-      width: 68,
+    const hintBtn = createGlossyButton(this, {
+      x: GAME_WIDTH - 48,
+      y: 52,
+      width: 64,
       height: 28,
       label: 'PISTA',
       fillColor: 0x56d896,
@@ -210,10 +251,41 @@ export class WallyCatScene extends Phaser.Scene {
         sound.playClick();
         this.showHint();
       },
-    }).setDepth(1001);
+    });
 
     // Bottom target tray (3 cats + 7 random objects)
-    drawHudPanel(this, GAME_WIDTH / 2, GAME_HEIGHT - 44, GAME_WIDTH - 14, 72, 0xb983ff).setDepth(1000);
+    const bottomPanel = drawHudPanel(this, GAME_WIDTH / 2, GAME_HEIGHT - 44, GAME_WIDTH - 14, 72, 0xb983ff);
+
+    this.hudContainer.add([
+      topPanel,
+      exitBtn,
+      titleText,
+      this.progressText,
+      this.statusText,
+      fullBtn,
+      zoomBtn,
+      hintBtn,
+      bottomPanel,
+    ]);
+
+    // Floating restore button shown only in fullscreen mode
+    this.exitFullscreenBtn = createGlossyButton(this, {
+      x: GAME_WIDTH - 54,
+      y: 26,
+      width: 86,
+      height: 30,
+      label: '⤢ HUD',
+      fillColor: 0x2c1847,
+      topHighlight: 0x9c6bff,
+      fontSize: 12,
+      onClick: () => {
+        sound.playClick();
+        this.toggleFullscreen();
+      },
+    })
+      .setDepth(1005)
+      .setAlpha(0.85)
+      .setVisible(false);
   }
 
   private spawnHiddenTargets(): void {
@@ -235,7 +307,7 @@ export class WallyCatScene extends Phaser.Scene {
     items.forEach((item, idx) => {
       const spot = spots[idx];
       const wx = Math.round(spot.nx * WORLD_WIDTH);
-      const wy = Math.round(Phaser.Math.Clamp(spot.ny * WORLD_HEIGHT, 108, GAME_HEIGHT - 102));
+      const wy = Math.round(Phaser.Math.Clamp(spot.ny * WORLD_HEIGHT, 36, WORLD_HEIGHT - 36));
 
       // Small camouflaged size, no white sticker halo, warm illustration tint so they blend naturally
       const targetSize = item.isCat ? 23 : 20;
@@ -252,13 +324,12 @@ export class WallyCatScene extends Phaser.Scene {
       // Tray slot (10 slots evenly spaced across 420px)
       const tx = 36 + idx * 42;
       const ty = GAME_HEIGHT - 44;
-      const ring = this.add.circle(tx, ty, 17, item.isCat ? 0xff5c8d : 0x624485, 0.45).setDepth(1001);
+      const ring = this.add.circle(tx, ty, 17, item.isCat ? 0xff5c8d : 0x624485, 0.45);
       if (item.isCat) ring.setStrokeStyle(2, 0xffd1e6);
 
       const trayIcon = this.add
         .image(tx, ty, item.trayTex)
-        .setDisplaySize(28, 28)
-        .setDepth(1002);
+        .setDisplaySize(28, 28);
 
       const trayCheck = this.add
         .text(tx + 9, ty + 9, '✓', {
@@ -270,8 +341,9 @@ export class WallyCatScene extends Phaser.Scene {
           strokeThickness: 4,
         })
         .setOrigin(0.5)
-        .setVisible(false)
-        .setDepth(1003);
+        .setVisible(false);
+
+      this.hudContainer.add([ring, trayIcon, trayCheck]);
 
       const entry: HiddenTarget = {
         id: `${idx}`,
@@ -293,8 +365,11 @@ export class WallyCatScene extends Phaser.Scene {
   }
 
   private setupPanInput(): void {
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.worldY < 90 || pointer.worldY > GAME_HEIGHT - 84) return;
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
+      if (!this.isFullscreen && (pointer.worldY < TOP_BAR_H || pointer.worldY > GAME_HEIGHT - BOTTOM_BAR_H)) return;
+      if (this.isFullscreen && currentlyOver.some((obj) => obj === this.exitFullscreenBtn || this.exitFullscreenBtn.list.includes(obj))) {
+        return;
+      }
       this.isDragging = true;
       this.dragMoved = false;
       this.lastX = pointer.worldX;
@@ -318,20 +393,55 @@ export class WallyCatScene extends Phaser.Scene {
     });
   }
 
+  private toggleFullscreen(): void {
+    const oldScale = this.getEffectiveScale();
+    const oldVp = this.getViewport();
+    const centerWorldX = (GAME_WIDTH / 2 - this.worldContainer.x) / oldScale;
+    const centerWorldY = (oldVp.top + oldVp.height / 2 - this.worldContainer.y) / oldScale;
+
+    this.isFullscreen = !this.isFullscreen;
+    this.hudContainer.setVisible(!this.isFullscreen);
+    this.exitFullscreenBtn.setVisible(this.isFullscreen);
+    if (this.isFullscreen) {
+      this.worldContainer.clearMask(false);
+    } else if (this.viewMask) {
+      this.worldContainer.setMask(this.viewMask);
+    }
+
+    const newScale = this.getEffectiveScale();
+    const newVp = this.getViewport();
+    this.worldContainer.setScale(newScale);
+    this.setWorldPos(
+      GAME_WIDTH / 2 - centerWorldX * newScale,
+      newVp.top + newVp.height / 2 - centerWorldY * newScale,
+    );
+  }
+
   private toggleZoom(): void {
+    const oldScale = this.getEffectiveScale();
+    const vp = this.getViewport();
+    const centerWorldX = (GAME_WIDTH / 2 - this.worldContainer.x) / oldScale;
+    const centerWorldY = (vp.top + vp.height / 2 - this.worldContainer.y) / oldScale;
+
     this.zoomLevel = this.zoomLevel < 1.3 ? 1.8 : 1.0;
-    this.worldContainer.setScale(this.zoomLevel);
+    const newScale = this.getEffectiveScale();
+    this.worldContainer.setScale(newScale);
     if (this.zoomBtnLabel) {
       this.zoomBtnLabel.setText(this.zoomLevel > 1.2 ? '1.8×' : '1.0×');
     }
-    this.setWorldPos(this.worldContainer.x, this.worldContainer.y);
+    this.setWorldPos(
+      GAME_WIDTH / 2 - centerWorldX * newScale,
+      vp.top + vp.height / 2 - centerWorldY * newScale,
+    );
   }
 
   private setWorldPos(x: number, y: number): void {
-    const minX = -(WORLD_WIDTH * this.zoomLevel - GAME_WIDTH);
-    const minY = -(WORLD_HEIGHT * this.zoomLevel - GAME_HEIGHT);
-    this.worldContainer.x = Phaser.Math.Clamp(x, Math.min(0, minX), 0);
-    this.worldContainer.y = Phaser.Math.Clamp(y, Math.min(0, minY), 0);
+    const { top, height } = this.getViewport();
+    const scale = this.getEffectiveScale();
+    const minX = Math.min(0, -(WORLD_WIDTH * scale - GAME_WIDTH));
+    const minY = Math.min(top, top - (WORLD_HEIGHT * scale - height));
+    this.worldContainer.x = Phaser.Math.Clamp(x, minX, 0);
+    this.worldContainer.y = Phaser.Math.Clamp(y, minY, top);
   }
 
   private showHint(): void {
@@ -340,15 +450,17 @@ export class WallyCatScene extends Phaser.Scene {
     const pick = Phaser.Utils.Array.GetRandom(remaining);
 
     // Center view smoothly on the hinted target
-    const targetX = GAME_WIDTH / 2 - pick.sprite.x * this.zoomLevel;
-    const targetY = GAME_HEIGHT / 2 - pick.sprite.y * this.zoomLevel;
-    const minX = -(WORLD_WIDTH * this.zoomLevel - GAME_WIDTH);
-    const minY = -(WORLD_HEIGHT * this.zoomLevel - GAME_HEIGHT);
+    const { top, height } = this.getViewport();
+    const scale = this.getEffectiveScale();
+    const targetX = GAME_WIDTH / 2 - pick.sprite.x * scale;
+    const targetY = top + height / 2 - pick.sprite.y * scale;
+    const minX = Math.min(0, -(WORLD_WIDTH * scale - GAME_WIDTH));
+    const minY = Math.min(top, top - (WORLD_HEIGHT * scale - height));
 
     this.tweens.add({
       targets: this.worldContainer,
-      x: Phaser.Math.Clamp(targetX, Math.min(0, minX), 0),
-      y: Phaser.Math.Clamp(targetY, Math.min(0, minY), 0),
+      x: Phaser.Math.Clamp(targetX, minX, 0),
+      y: Phaser.Math.Clamp(targetY, minY, top),
       duration: 420,
       ease: 'Sine.easeInOut',
     });
