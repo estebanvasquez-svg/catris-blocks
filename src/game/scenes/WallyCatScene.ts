@@ -74,28 +74,28 @@ function getCamouflageTintForLevel(level: number): number {
   return 0xf3dfc6; // Warm bakery tint
 }
 
-// Curated surface-grounded hiding spots per level (tables, shelves, counters, floors — never floating on blank walls)
+// Curated surface-grounded hiding spots per level (verified visually on tables, shelves, counters, floors)
 const BAKERY_HIDING_SPOTS: Array<{ nx: number; ny: number }> = [
-  { nx: 0.11, ny: 0.21 }, { nx: 0.22, ny: 0.13 }, { nx: 0.12, ny: 0.31 }, { nx: 0.03, ny: 0.35 },
-  { nx: 0.42, ny: 0.12 }, { nx: 0.50, ny: 0.08 }, { nx: 0.66, ny: 0.09 }, { nx: 0.76, ny: 0.10 },
-  { nx: 0.61, ny: 0.23 }, { nx: 0.43, ny: 0.28 }, { nx: 0.89, ny: 0.24 }, { nx: 0.96, ny: 0.28 },
-  { nx: 0.97, ny: 0.15 }, { nx: 0.82, ny: 0.35 }, { nx: 0.06, ny: 0.57 }, { nx: 0.14, ny: 0.64 },
-  { nx: 0.27, ny: 0.45 }, { nx: 0.36, ny: 0.41 }, { nx: 0.44, ny: 0.41 }, { nx: 0.54, ny: 0.37 },
-  { nx: 0.53, ny: 0.56 }, { nx: 0.65, ny: 0.43 }, { nx: 0.78, ny: 0.49 }, { nx: 0.94, ny: 0.56 },
+  { nx: 0.10, ny: 0.21 }, { nx: 0.24, ny: 0.19 }, { nx: 0.12, ny: 0.31 }, { nx: 0.03, ny: 0.35 },
+  { nx: 0.42, ny: 0.12 }, { nx: 0.50, ny: 0.04 }, { nx: 0.66, ny: 0.09 }, { nx: 0.76, ny: 0.10 },
+  { nx: 0.58, ny: 0.27 }, { nx: 0.43, ny: 0.28 }, { nx: 0.89, ny: 0.24 }, { nx: 0.96, ny: 0.28 },
+  { nx: 0.97, ny: 0.15 }, { nx: 0.87, ny: 0.26 }, { nx: 0.06, ny: 0.57 }, { nx: 0.14, ny: 0.64 },
+  { nx: 0.24, ny: 0.38 }, { nx: 0.36, ny: 0.41 }, { nx: 0.44, ny: 0.41 }, { nx: 0.54, ny: 0.37 },
+  { nx: 0.53, ny: 0.56 }, { nx: 0.65, ny: 0.43 }, { nx: 0.78, ny: 0.43 }, { nx: 0.94, ny: 0.56 },
   { nx: 0.96, ny: 0.71 }, { nx: 0.05, ny: 0.72 }, { nx: 0.07, ny: 0.90 }, { nx: 0.25, ny: 0.83 },
   { nx: 0.39, ny: 0.93 }, { nx: 0.55, ny: 0.85 }, { nx: 0.66, ny: 0.93 }, { nx: 0.70, ny: 0.69 },
-  { nx: 0.89, ny: 0.94 },
+  { nx: 0.83, ny: 0.97 },
 ];
 
 const LIBRARY_HIDING_SPOTS: Array<{ nx: number; ny: number }> = [
   { nx: 0.04, ny: 0.25 }, { nx: 0.14, ny: 0.20 }, { nx: 0.24, ny: 0.18 }, { nx: 0.36, ny: 0.18 },
-  { nx: 0.48, ny: 0.16 }, { nx: 0.62, ny: 0.15 }, { nx: 0.74, ny: 0.16 }, { nx: 0.88, ny: 0.21 },
-  { nx: 0.95, ny: 0.25 }, { nx: 0.08, ny: 0.45 }, { nx: 0.17, ny: 0.41 }, { nx: 0.36, ny: 0.38 },
-  { nx: 0.48, ny: 0.41 }, { nx: 0.62, ny: 0.37 }, { nx: 0.79, ny: 0.40 }, { nx: 0.92, ny: 0.47 },
+  { nx: 0.48, ny: 0.16 }, { nx: 0.61, ny: 0.22 }, { nx: 0.71, ny: 0.19 }, { nx: 0.88, ny: 0.21 },
+  { nx: 0.95, ny: 0.25 }, { nx: 0.11, ny: 0.50 }, { nx: 0.17, ny: 0.41 }, { nx: 0.36, ny: 0.38 },
+  { nx: 0.48, ny: 0.41 }, { nx: 0.62, ny: 0.37 }, { nx: 0.84, ny: 0.36 }, { nx: 0.92, ny: 0.47 },
   { nx: 0.06, ny: 0.72 }, { nx: 0.14, ny: 0.85 }, { nx: 0.21, ny: 0.68 }, { nx: 0.32, ny: 0.80 },
-  { nx: 0.45, ny: 0.66 }, { nx: 0.56, ny: 0.82 }, { nx: 0.64, ny: 0.64 }, { nx: 0.72, ny: 0.86 },
-  { nx: 0.82, ny: 0.63 }, { nx: 0.86, ny: 0.91 }, { nx: 0.95, ny: 0.84 }, { nx: 0.52, ny: 0.54 },
-  { nx: 0.28, ny: 0.53 }, { nx: 0.71, ny: 0.49 },
+  { nx: 0.45, ny: 0.66 }, { nx: 0.58, ny: 0.87 }, { nx: 0.64, ny: 0.64 }, { nx: 0.66, ny: 0.77 },
+  { nx: 0.82, ny: 0.63 }, { nx: 0.81, ny: 0.93 }, { nx: 0.95, ny: 0.84 }, { nx: 0.55, ny: 0.68 },
+  { nx: 0.26, ny: 0.43 }, { nx: 0.67, ny: 0.45 },
 ];
 
 const UPRIGHT_KEYS = new Set([
@@ -571,9 +571,12 @@ export class WallyCatScene extends Phaser.Scene {
       this.isDragging = false;
     });
 
-    // Desktop mouse-wheel zoom centered on cursor
+    // Desktop mouse-wheel zoom centered on cursor (strictly capped at 1.0x..3.0x)
     this.input.on('wheel', (pointer: Phaser.Input.Pointer, _objs: unknown, _dx: number, dy: number) => {
+      (pointer.event as WheelEvent | undefined)?.preventDefault?.();
       if (!this.isFullscreen && (pointer.worldY < TOP_BAR_H || pointer.worldY > GAME_HEIGHT - BOTTOM_BAR_H)) return;
+      if (dy < 0 && this.zoomLevel >= 3.0) return;
+      if (dy > 0 && this.zoomLevel <= 1.0) return;
       const factor = dy < 0 ? 1.16 : 1 / 1.16;
       this.setZoom(this.zoomLevel * factor, pointer.worldX, pointer.worldY);
     });
