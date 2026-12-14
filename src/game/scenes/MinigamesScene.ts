@@ -87,18 +87,26 @@ export class MinigamesScene extends Phaser.Scene {
         color: 0x56d896,
         hi: 0xaaf5cd,
       },
+      {
+        scene: 'WallyCatScene',
+        title: 'BUSCAR (52 Nv.)',
+        desc: 'Halla 3 gatos y 7 objetos entre la gente',
+        cat: 'cat_detective_sticker',
+        color: 0xffcf33,
+        hi: 0xfff5a8,
+      },
     ];
 
     games.forEach((g, idx) => {
-      const cy = 175 + idx * 104;
-      drawHudPanel(this, GAME_WIDTH / 2, cy, 392, 88, g.color);
+      const cy = 158 + idx * 92;
+      drawHudPanel(this, GAME_WIDTH / 2, cy, 396, 78, g.color);
 
-      this.add.image(GAME_WIDTH / 2 - 144, cy, g.cat).setScale(0.135);
+      this.add.image(GAME_WIDTH / 2 - 146, cy, g.cat).setScale(0.125);
 
       this.add
-        .text(GAME_WIDTH / 2 - 90, cy - 15, g.title, {
+        .text(GAME_WIDTH / 2 - 92, cy - 14, g.title, {
           fontFamily: 'Fredoka, sans-serif',
-          fontSize: '21px',
+          fontSize: '20px',
           fontStyle: 'bold',
           color: '#ffffff',
           stroke: '#14244b',
@@ -107,22 +115,22 @@ export class MinigamesScene extends Phaser.Scene {
         .setOrigin(0, 0.5);
 
       this.add
-        .text(GAME_WIDTH / 2 - 90, cy + 15, g.desc, {
+        .text(GAME_WIDTH / 2 - 92, cy + 14, g.desc, {
           fontFamily: 'Fredoka, sans-serif',
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#cfe8ff',
         })
         .setOrigin(0, 0.5);
 
       createGlossyButton(this, {
-        x: GAME_WIDTH / 2 + 132,
+        x: GAME_WIDTH / 2 + 134,
         y: cy,
-        width: 90,
-        height: 42,
+        width: 88,
+        height: 40,
         label: 'JUGAR',
         fillColor: g.color,
         topHighlight: g.hi,
-        fontSize: 16,
+        fontSize: 15,
         onClick: () => {
           sound.playClick();
           this.scene.start(g.scene);

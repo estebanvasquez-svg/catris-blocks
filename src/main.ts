@@ -20,6 +20,7 @@ import { CatRoomScene } from './game/scenes/CatRoomScene';
 import { CoreTetrisScene } from './game/scenes/CoreTetrisScene';
 import { RotatingBoardScene } from './game/scenes/RotatingBoardScene';
 import { GemCrushScene } from './game/scenes/GemCrushScene';
+import { WallyCatScene } from './game/scenes/WallyCatScene';
 
 if (Capacitor.isNativePlatform()) {
   void SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {});
@@ -101,6 +102,7 @@ const config: Phaser.Types.Core.GameConfig = {
     CoreTetrisScene,
     RotatingBoardScene,
     GemCrushScene,
+    WallyCatScene,
   ],
 };
 

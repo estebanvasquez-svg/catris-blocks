@@ -16,11 +16,13 @@ export class BootScene extends Phaser.Scene {
       });
     }
     this.load.image('cat_room_bg', 'assets/cat_room_bg.jpg');
+    this.load.image('wally_01', 'assets/wally/wally_01.jpg');
   }
 
   create(): void {
     this.generateDecoTextures();
     this.generateGemTextures();
+    this.generateHiddenObjectTextures();
     this.scene.start('LoadingScene');
   }
 
@@ -163,6 +165,196 @@ export class BootScene extends Phaser.Scene {
     pr.fillCircle(C, C, 16);
     pr.generateTexture('gem_prism', SIZE, SIZE);
     pr.destroy();
+  }
+
+  private generateHiddenObjectTextures(): void {
+    const S = 128;
+    const C = S / 2;
+    const out = 0x261738;
+
+    const finish = (key: string, g: Phaser.GameObjects.Graphics) => {
+      g.generateTexture(key, S, S);
+      g.destroy();
+    };
+
+    // 1. Yarn Ball
+    let g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xff6b9e, 1);
+    g.lineStyle(7, out, 1);
+    g.fillCircle(C, C, 40);
+    g.strokeCircle(C, C, 40);
+    g.lineStyle(5, 0xffc4d9, 0.9);
+    g.beginPath();
+    g.arc(C - 8, C - 6, 26, -0.5, 1.5);
+    g.strokePath();
+    g.beginPath();
+    g.arc(C + 10, C + 8, 22, 2.2, 4.2);
+    g.strokePath();
+    g.lineStyle(6, 0xff6b9e, 1);
+    g.lineBetween(C + 28, C + 28, S - 10, S - 16);
+    finish('obj_yarn', g);
+
+    // 2. Golden Fish
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xff9b35, 1);
+    g.lineStyle(6, out, 1);
+    g.fillTriangle(18, C - 22, 18, C + 22, 48, C);
+    g.strokeTriangle(18, C - 22, 18, C + 22, 48, C);
+    g.fillEllipse(C + 10, C, 68, 42);
+    g.strokeEllipse(C + 10, C, 68, 42);
+    g.fillStyle(0x261738, 1);
+    g.fillCircle(C + 26, C - 6, 5);
+    finish('obj_fish', g);
+
+    // 3. Golden Bell
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xffcf33, 1);
+    g.lineStyle(6, out, 1);
+    g.fillCircle(C, C - 4, 34);
+    g.strokeCircle(C, C - 4, 34);
+    g.fillRoundedRect(24, C + 10, 80, 22, 10);
+    g.strokeRoundedRect(24, C + 10, 80, 22, 10);
+    g.fillStyle(0xd67d15, 1);
+    g.fillCircle(C, C + 36, 10);
+    g.strokeCircle(C, C + 36, 10);
+    finish('obj_bell', g);
+
+    // 4. Royal Crown
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xffd84d, 1);
+    g.lineStyle(6, out, 1);
+    g.fillPoints(
+      [{ x: 22, y: 92 }, { x: 20, y: 42 }, { x: 44, y: 62 }, { x: C, y: 28 }, { x: 84, y: 62 }, { x: 108, y: 42 }, { x: 106, y: 92 }],
+      true
+    );
+    g.strokePoints(
+      [{ x: 22, y: 92 }, { x: 20, y: 42 }, { x: 44, y: 62 }, { x: C, y: 28 }, { x: 84, y: 62 }, { x: 108, y: 42 }, { x: 106, y: 92 }],
+      true
+    );
+    g.fillStyle(0xff477e, 1);
+    g.fillCircle(C, 72, 8);
+    finish('obj_crown', g);
+
+    // 5. Golden Key
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xffcf33, 1);
+    g.lineStyle(6, out, 1);
+    g.fillCircle(40, C, 22);
+    g.strokeCircle(40, C, 22);
+    g.fillStyle(0xffffff, 0.8);
+    g.fillCircle(40, C, 8);
+    g.fillStyle(0xffcf33, 1);
+    g.fillRoundedRect(58, C - 7, 50, 14, 5);
+    g.strokeRoundedRect(58, C - 7, 50, 14, 5);
+    g.fillRect(88, C + 7, 12, 16);
+    g.strokeRect(88, C + 7, 12, 16);
+    finish('obj_key', g);
+
+    // 6. Red Mushroom
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xfff0d6, 1);
+    g.lineStyle(6, out, 1);
+    g.fillRoundedRect(46, 60, 36, 46, 12);
+    g.strokeRoundedRect(46, 60, 36, 46, 12);
+    g.fillStyle(0xff4d6d, 1);
+    g.fillEllipse(C, 54, 86, 54);
+    g.strokeEllipse(C, 54, 86, 54);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(44, 46, 9);
+    g.fillCircle(78, 42, 8);
+    g.fillCircle(64, 60, 7);
+    finish('obj_mushroom', g);
+
+    // 7. Magic Wand
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.lineStyle(12, 0x8f56d9, 1);
+    g.lineBetween(26, 102, 76, 52);
+    g.fillStyle(0xffe066, 1);
+    g.lineStyle(6, out, 1);
+    this.drawStarPath(g, 82, 46, 5, 28, 13);
+    finish('obj_wand', g);
+
+    // 8. Cupcake
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0x4fc3ff, 1);
+    g.lineStyle(6, out, 1);
+    g.fillRoundedRect(34, 66, 60, 40, 10);
+    g.strokeRoundedRect(34, 66, 60, 40, 10);
+    g.fillStyle(0xff8bb7, 1);
+    g.fillEllipse(C, 54, 74, 40);
+    g.strokeEllipse(C, 54, 74, 40);
+    g.fillStyle(0xff3366, 1);
+    g.fillCircle(C, 28, 10);
+    g.strokeCircle(C, 28, 10);
+    finish('obj_cupcake', g);
+
+    // 9. Teapot
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0x7be7ff, 1);
+    g.lineStyle(6, out, 1);
+    g.fillCircle(C, C + 8, 34);
+    g.strokeCircle(C, C + 8, 34);
+    g.fillRoundedRect(46, 26, 36, 14, 7);
+    g.strokeRoundedRect(46, 26, 36, 14, 7);
+    g.lineBetween(24, C, 34, C + 12);
+    g.strokeCircle(100, C + 6, 12);
+    finish('obj_teapot', g);
+
+    // 10. Butterfly
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xb16ef5, 1);
+    g.lineStyle(6, out, 1);
+    g.fillCircle(42, 48, 24);
+    g.strokeCircle(42, 48, 24);
+    g.fillCircle(86, 48, 24);
+    g.strokeCircle(86, 48, 24);
+    g.fillCircle(46, 82, 18);
+    g.strokeCircle(46, 82, 18);
+    g.fillCircle(82, 82, 18);
+    g.strokeCircle(82, 82, 18);
+    g.fillStyle(0x261738, 1);
+    g.fillRoundedRect(59, 34, 10, 62, 5);
+    finish('obj_butterfly', g);
+
+    // 11. Four-leaf Clover
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0x56d896, 1);
+    g.lineStyle(6, out, 1);
+    for (const [cx, cy] of [[46, 46], [82, 46], [46, 78], [82, 78]]) {
+      g.fillCircle(cx, cy, 20);
+      g.strokeCircle(cx, cy, 20);
+    }
+    g.lineStyle(7, 0x269e62, 1);
+    g.lineBetween(C, 82, C + 6, 114);
+    finish('obj_clover', g);
+
+    // 12. Mini Camera
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xff8bb7, 1);
+    g.lineStyle(6, out, 1);
+    g.fillRoundedRect(20, 38, 88, 60, 14);
+    g.strokeRoundedRect(20, 38, 88, 60, 14);
+    g.fillStyle(0x4fc3ff, 1);
+    g.fillCircle(C, 68, 20);
+    g.strokeCircle(C, 68, 20);
+    g.fillStyle(0xffffff, 0.85);
+    g.fillCircle(C - 6, 62, 6);
+    finish('obj_camera', g);
+
+    // 13. Rubber Duck
+    g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xffe066, 1);
+    g.lineStyle(6, out, 1);
+    g.fillEllipse(C - 4, 78, 64, 44);
+    g.strokeEllipse(C - 4, 78, 64, 44);
+    g.fillCircle(C + 10, 44, 24);
+    g.strokeCircle(C + 10, 44, 24);
+    g.fillStyle(0xff8b35, 1);
+    g.fillTriangle(86, 40, 108, 46, 86, 54);
+    g.strokeTriangle(86, 40, 108, 46, 86, 54);
+    g.fillStyle(out, 1);
+    g.fillCircle(C + 16, 40, 4);
+    finish('obj_duck', g);
   }
 
   private drawStarPath(
