@@ -20,11 +20,11 @@ export class MenuScene extends Phaser.Scene {
     this.drawDreamyAtmosphere();
     this.drawSideCatStacks();
 
-    const logo = createCatrisLogo(this, GAME_WIDTH / 2, 175, 1.05);
+    const logo = createCatrisLogo(this, GAME_WIDTH / 2, 152, 1.02);
     this.enhanceLogo(logo);
     this.tweens.add({
       targets: logo,
-      y: 183,
+      y: 160,
       duration: 1800,
       yoyo: true,
       repeat: -1,
@@ -34,13 +34,13 @@ export class MenuScene extends Phaser.Scene {
     // Big glossy yellow PLAY button with paw icon
     createGlossyButton(this, {
       x: GAME_WIDTH / 2,
-      y: 375,
+      y: 312,
       width: 270,
-      height: 76,
+      height: 70,
       label: 'PLAY',
       fillColor: 0xffcf33,
       topHighlight: 0xfff5a8,
-      fontSize: 38,
+      fontSize: 36,
       pawIcon: true,
       onClick: () => {
         sound.playClick();
@@ -49,16 +49,36 @@ export class MenuScene extends Phaser.Scene {
       },
     });
 
+    // Featured prominent GEMAS (Match-3 Gem Crush) button
+    const gemBtn = createGlossyButton(this, {
+      x: GAME_WIDTH / 2,
+      y: 392,
+      width: 256,
+      height: 62,
+      label: '  GEMAS',
+      sublabel: 'Match-3 · Combos',
+      fillColor: 0xff477e,
+      topHighlight: 0xffadc7,
+      fontSize: 25,
+      onClick: () => {
+        sound.playClick();
+        this.scene.start('GemCrushScene');
+      },
+    });
+    const gemBadge = this.add.image(-86, -2, 'gem_ruby').setDisplaySize(38, 38);
+    const gemSpark = this.add.image(92, -16, 'deco_sparkle').setScale(0.18).setTint(0xffe066);
+    gemBtn.add([gemBadge, gemSpark]);
+
     // Glossy sky-blue LEVELS button
     createGlossyButton(this, {
       x: GAME_WIDTH / 2,
-      y: 472,
+      y: 468,
       width: 235,
-      height: 62,
+      height: 54,
       label: 'LEVELS',
       fillColor: 0x4fc3ff,
       topHighlight: 0xb8ebff,
-      fontSize: 28,
+      fontSize: 26,
       onClick: () => {
         sound.playClick();
         this.scene.start('LevelSelectScene');
@@ -68,42 +88,42 @@ export class MenuScene extends Phaser.Scene {
     // Middle row: SHOP (green) & OPTIONS (pink)
     createGlossyButton(this, {
       x: GAME_WIDTH / 2 - 86,
-      y: 558,
+      y: 540,
       width: 154,
-      height: 54,
+      height: 52,
       label: 'SHOP',
       fillColor: 0x5cd65c,
       topHighlight: 0xbef7be,
-      fontSize: 23,
+      fontSize: 22,
       onClick: () => {
         sound.playClick();
         this.scene.start('ShopScene');
       },
     });
-    this.addCornerBadgeIcon(GAME_WIDTH / 2 - 144, 533, 'bag');
+    this.addCornerBadgeIcon(GAME_WIDTH / 2 - 144, 515, 'bag');
 
     createGlossyButton(this, {
       x: GAME_WIDTH / 2 + 86,
-      y: 558,
+      y: 540,
       width: 154,
-      height: 54,
+      height: 52,
       label: 'OPTIONS',
       fillColor: 0xff6b9e,
       topHighlight: 0xffc4d9,
-      fontSize: 22,
+      fontSize: 21,
       onClick: () => {
         sound.playClick();
         this.scene.start('OptionsScene');
       },
     });
-    this.addCornerBadgeIcon(GAME_WIDTH / 2 + 28, 533, 'gear');
+    this.addCornerBadgeIcon(GAME_WIDTH / 2 + 28, 515, 'gear');
 
     // Lower row: COLECCIÓN (purple) & MINIGAMES (mint)
     createGlossyButton(this, {
       x: GAME_WIDTH / 2 - 86,
-      y: 632,
+      y: 612,
       width: 154,
-      height: 54,
+      height: 52,
       label: 'COLECCIÓN',
       fillColor: 0xb16ef5,
       topHighlight: 0xe2c7ff,
@@ -113,13 +133,13 @@ export class MenuScene extends Phaser.Scene {
         this.scene.start('CollectionScene');
       },
     });
-    this.addCornerBadgeIcon(GAME_WIDTH / 2 - 144, 607, 'book');
+    this.addCornerBadgeIcon(GAME_WIDTH / 2 - 144, 587, 'book');
 
     createGlossyButton(this, {
       x: GAME_WIDTH / 2 + 86,
-      y: 632,
+      y: 612,
       width: 154,
-      height: 54,
+      height: 52,
       label: 'MINIGAMES',
       fillColor: 0x56d896,
       topHighlight: 0xaaf5cd,
@@ -129,14 +149,14 @@ export class MenuScene extends Phaser.Scene {
         this.scene.start('MinigamesScene');
       },
     });
-    this.addCornerBadgeIcon(GAME_WIDTH / 2 + 28, 607, 'star');
+    this.addCornerBadgeIcon(GAME_WIDTH / 2 + 28, 587, 'star');
 
     // Quick launch buttons for Core & 90° Rotating Tetris modes
     createGlossyButton(this, {
       x: GAME_WIDTH / 2 - 86,
-      y: 704,
+      y: 682,
       width: 154,
-      height: 52,
+      height: 50,
       label: 'NÚCLEO',
       fillColor: 0x00b4d8,
       topHighlight: 0x90e0ef,
@@ -149,9 +169,9 @@ export class MenuScene extends Phaser.Scene {
 
     createGlossyButton(this, {
       x: GAME_WIDTH / 2 + 86,
-      y: 704,
+      y: 682,
       width: 154,
-      height: 52,
+      height: 50,
       label: 'GIRO 90°',
       fillColor: 0xff9b35,
       topHighlight: 0xffd29e,
