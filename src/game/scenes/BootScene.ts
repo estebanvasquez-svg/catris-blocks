@@ -17,8 +17,10 @@ export class BootScene extends Phaser.Scene {
     }
     this.load.image('cat_room_bg', 'assets/cat_room_bg.jpg');
     this.load.image('wally_01', 'assets/wally/wally_01.jpg');
+    this.load.image('wally_02', 'assets/wally/wally_02.jpg');
 
     const wallyObjects = [
+      // Level 1: Bakery
       'obj_croissant',
       'obj_rolling_pin',
       'obj_chef_hat',
@@ -27,6 +29,15 @@ export class BootScene extends Phaser.Scene {
       'obj_whisk',
       'obj_jam_jar',
       'obj_muffin',
+      // Level 2: Magical Library
+      'obj_spellbook',
+      'obj_potion',
+      'obj_wizard_hat',
+      'obj_crystal_ball',
+      'obj_magic_wand',
+      'obj_scroll',
+      'obj_compass',
+      'obj_candle',
     ];
     for (const key of wallyObjects) {
       this.load.image(key, `assets/objects/${key}.png`);

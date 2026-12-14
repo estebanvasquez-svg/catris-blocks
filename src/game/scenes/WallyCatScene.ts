@@ -42,7 +42,7 @@ const LEVEL_CAT_IDS: CatColor[] = [
 
 const COPIES_PER_ITEM = 3;
 
-const HIDDEN_OBJECTS: Array<{ key: string; label: string }> = [
+const BAKERY_OBJECTS: Array<{ key: string; label: string }> = [
   { key: 'obj_croissant', label: 'Croissant' },
   { key: 'obj_rolling_pin', label: 'Rodillo' },
   { key: 'obj_chef_hat', label: 'Gorro Chef' },
@@ -52,6 +52,27 @@ const HIDDEN_OBJECTS: Array<{ key: string; label: string }> = [
   { key: 'obj_jam_jar', label: 'Mermelada' },
   { key: 'obj_muffin', label: 'Muffin' },
 ];
+
+const LIBRARY_OBJECTS: Array<{ key: string; label: string }> = [
+  { key: 'obj_spellbook', label: 'Libro' },
+  { key: 'obj_potion', label: 'Poción' },
+  { key: 'obj_wizard_hat', label: 'Sombrero' },
+  { key: 'obj_crystal_ball', label: 'Esfera' },
+  { key: 'obj_magic_wand', label: 'Varita' },
+  { key: 'obj_scroll', label: 'Pergamino' },
+  { key: 'obj_compass', label: 'Brújula' },
+  { key: 'obj_candle', label: 'Vela' },
+];
+
+function getObjectsForLevel(level: number): Array<{ key: string; label: string }> {
+  if (level === 2) return LIBRARY_OBJECTS;
+  return BAKERY_OBJECTS;
+}
+
+function getCamouflageTintForLevel(level: number): number {
+  if (level === 2) return 0xb8c8e8; // Cool midnight-indigo tint for Magical Library
+  return 0xf3dfc6; // Warm bakery tint
+}
 
 // 30 curated hiding spots distributed across shelves, crowds, stairs, balconies & tables
 const HIDING_SPOTS: Array<{ nx: number; ny: number }> = [
@@ -205,6 +226,38 @@ export class WallyCatScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    const prevLvlBtn = this.add
+      .text(102, 24, '◀', {
+        fontFamily: FONT_FAMILY,
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: '#ffe066',
+        stroke: '#2c1847',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    prevLvlBtn.on('pointerdown', () => {
+      sound.playClick();
+      this.scene.restart({ level: this.level > 1 ? this.level - 1 : 2 });
+    });
+
+    const nextLvlBtn = this.add
+      .text(GAME_WIDTH - 22, 24, '▶', {
+        fontFamily: FONT_FAMILY,
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: '#ffe066',
+        stroke: '#2c1847',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    nextLvlBtn.on('pointerdown', () => {
+      sound.playClick();
+      this.scene.restart({ level: this.level < 52 ? this.level + 1 : 1 });
+    });
+
     this.progressText = this.add
       .text(18, 54, 'Encontrados: 0 / 24', {
         fontFamily: FONT_FAMILY,
@@ -281,6 +334,8 @@ export class WallyCatScene extends Phaser.Scene {
       topPanel,
       exitBtn,
       titleText,
+      prevLvlBtn,
+      nextLvlBtn,
       this.progressText,
       this.statusText,
       fullBtn,
@@ -312,7 +367,8 @@ export class WallyCatScene extends Phaser.Scene {
   private spawnHiddenTargets(): void {
     const levelCatId = LEVEL_CAT_IDS[this.level - 1] ?? 'chef';
     const levelCat = CAT_MAP[levelCatId] ?? CAT_MAP.chef;
-    const pickedObjs = Phaser.Utils.Array.Shuffle([...HIDDEN_OBJECTS]).slice(0, 7);
+    const pickedObjs = Phaser.Utils.Array.Shuffle([...getObjectsForLevel(this.level)]).slice(0, 7);
+    const camoTint = getCamouflageTintForLevel(this.level);
 
     const groups: Array<{ worldTex: string; trayTex: string; isCat: boolean; catId?: CatColor; label: string }> = [
       {
@@ -371,7 +427,7 @@ export class WallyCatScene extends Phaser.Scene {
           .image(wx, wy, item.worldTex)
           .setDisplaySize(targetSize, targetSize)
           .setAngle(Phaser.Math.Between(-24, 24))
-          .setTint(0xf3dfc6)
+          .setTint(camoTint)
           .setAlpha(0.9)
           .setInteractive({ useHandCursor: true, pixelPerfect: false })
           .setDepth(40);
