@@ -27,21 +27,14 @@ const WALLY_LEVEL_NAMES: string[] = [
 ];
 
 const HIDDEN_OBJECTS: Array<{ key: string; label: string }> = [
-  { key: 'obj_yarn', label: 'Ovillo' },
-  { key: 'obj_fish', label: 'Pez' },
-  { key: 'obj_bell', label: 'Campana' },
-  { key: 'obj_crown', label: 'Corona' },
-  { key: 'obj_key', label: 'Llave' },
-  { key: 'obj_mushroom', label: 'Hongo' },
-  { key: 'obj_wand', label: 'Varita' },
-  { key: 'obj_cupcake', label: 'Cupcake' },
-  { key: 'obj_teapot', label: 'Tetera' },
-  { key: 'obj_butterfly', label: 'Mariposa' },
-  { key: 'obj_clover', label: 'Trébol' },
-  { key: 'obj_camera', label: 'Cámara' },
-  { key: 'obj_duck', label: 'Patito' },
-  { key: 'gem_ruby', label: 'Rubí' },
-  { key: 'gem_diamond', label: 'Diamante' },
+  { key: 'obj_croissant', label: 'Croissant' },
+  { key: 'obj_rolling_pin', label: 'Rodillo' },
+  { key: 'obj_chef_hat', label: 'Gorro Chef' },
+  { key: 'obj_donut', label: 'Dona' },
+  { key: 'obj_cookie', label: 'Galleta' },
+  { key: 'obj_whisk', label: 'Batidor' },
+  { key: 'obj_jam_jar', label: 'Mermelada' },
+  { key: 'obj_muffin', label: 'Muffin' },
 ];
 
 // 22 curated hiding spots distributed across shelves, crowds, stairs, balconies & tables
@@ -228,9 +221,15 @@ export class WallyCatScene extends Phaser.Scene {
     const pickedCats = Phaser.Utils.Array.Shuffle([...CAT_CATALOG]).slice(0, 3);
     const pickedObjs = Phaser.Utils.Array.Shuffle([...HIDDEN_OBJECTS]).slice(0, 7);
 
-    const items: Array<{ tex: string; isCat: boolean; catId?: CatColor; label: string }> = [
-      ...pickedCats.map((c) => ({ tex: `cat_${c.id}_sticker`, isCat: true, catId: c.id, label: c.name })),
-      ...pickedObjs.map((o) => ({ tex: o.key, isCat: false, label: o.label })),
+    const items: Array<{ worldTex: string; trayTex: string; isCat: boolean; catId?: CatColor; label: string }> = [
+      ...pickedCats.map((c) => ({
+        worldTex: `cat_${c.id}`,
+        trayTex: `cat_${c.id}_sticker`,
+        isCat: true,
+        catId: c.id,
+        label: c.name,
+      })),
+      ...pickedObjs.map((o) => ({ worldTex: o.key, trayTex: o.key, isCat: false, label: o.label })),
     ];
 
     items.forEach((item, idx) => {
@@ -238,13 +237,14 @@ export class WallyCatScene extends Phaser.Scene {
       const wx = Math.round(spot.nx * WORLD_WIDTH);
       const wy = Math.round(Phaser.Math.Clamp(spot.ny * WORLD_HEIGHT, 108, GAME_HEIGHT - 102));
 
-      // Small size & subtle rotation so they blend into the busy crowd
-      const targetSize = item.isCat ? 30 : 25;
+      // Small camouflaged size, no white sticker halo, warm illustration tint so they blend naturally
+      const targetSize = item.isCat ? 23 : 20;
       const sprite = this.add
-        .image(wx, wy, item.tex)
+        .image(wx, wy, item.worldTex)
         .setDisplaySize(targetSize, targetSize)
-        .setAngle(Phaser.Math.Between(-16, 16))
-        .setAlpha(0.94)
+        .setAngle(Phaser.Math.Between(-22, 22))
+        .setTint(0xf3dfc6)
+        .setAlpha(0.9)
         .setInteractive({ useHandCursor: true, pixelPerfect: false })
         .setDepth(40);
       this.worldContainer.add(sprite);
@@ -256,7 +256,7 @@ export class WallyCatScene extends Phaser.Scene {
       if (item.isCat) ring.setStrokeStyle(2, 0xffd1e6);
 
       const trayIcon = this.add
-        .image(tx, ty, item.tex)
+        .image(tx, ty, item.trayTex)
         .setDisplaySize(28, 28)
         .setDepth(1002);
 
@@ -319,10 +319,10 @@ export class WallyCatScene extends Phaser.Scene {
   }
 
   private toggleZoom(): void {
-    this.zoomLevel = this.zoomLevel < 1.3 ? 1.55 : 1.0;
+    this.zoomLevel = this.zoomLevel < 1.3 ? 1.8 : 1.0;
     this.worldContainer.setScale(this.zoomLevel);
     if (this.zoomBtnLabel) {
-      this.zoomBtnLabel.setText(this.zoomLevel > 1.2 ? '1.5×' : '1.0×');
+      this.zoomBtnLabel.setText(this.zoomLevel > 1.2 ? '1.8×' : '1.0×');
     }
     this.setWorldPos(this.worldContainer.x, this.worldContainer.y);
   }
